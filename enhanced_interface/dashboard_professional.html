@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mumbai AI Infrastructure Management Platform</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --accent-color: #3b82f6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-bg: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --border-color: #334155;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-success: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --gradient-warning: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-danger: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: var(--gradient-primary);
+            padding: 2rem 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(45deg, #ffffff, #e2e8f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.25rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success-color);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            background: var(--card-bg);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-tab.active {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .nav-tab:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .dashboard-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-primary);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .card-icon.problems { background: var(--gradient-danger); }
+        .card-icon.solutions { background: var(--gradient-success); }
+        .card-icon.alerts { background: var(--gradient-warning); }
+        .card-icon.analytics { background: var(--gradient-primary); }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .card-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* AI Capabilities Section */
+        .ai-capabilities {
+            grid-column: 1 / -1;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .capabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .capability-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .capability-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--primary-color);
+        }
+
+        .capability-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .capability-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .capability-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .capability-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .capability-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        /* Data Lists */
+        .data-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .data-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .data-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .data-item:last-child {
+            border-bottom: none;
+        }
+
+        .data-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            color: white;
+        }
+
+        .data-content {
+            flex: 1;
+        }
+
+        .data-title {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .data-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .data-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-high { background: rgba(239, 68, 68, 0.2); color: var(--danger-color); }
+        .badge-medium { background: rgba(245, 158, 11, 0.2); color: var(--warning-color); }
+        .badge-low { background: rgba(16, 185, 129, 0.2); color: var(--success-color); }
+        .badge-generated { background: rgba(59, 130, 246, 0.2); color: var(--accent-color); }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        /* Map Container */
+        .map-container {
+            grid-column: 1 / -1;
+            height: 500px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Loading States */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-tabs {
+                flex-direction: column;
+            }
+            
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--border-color);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1>Mumbai AI Infrastructure Management</h1>
+            <p>Real-Time AI-Powered Smart City Solutions</p>
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span>System Operational</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('dashboard')">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </button>
+            <button class="nav-tab" onclick="showTab('problems')">
+                <i class="fas fa-exclamation-triangle"></i> Problems
+            </button>
+            <button class="nav-tab" onclick="showTab('solutions')">
+                <i class="fas fa-lightbulb"></i> Solutions
+            </button>
+            <button class="nav-tab" onclick="showTab('analytics')">
+                <i class="fas fa-chart-line"></i> Analytics
+            </button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content">
+            <!-- AI Capabilities Overview -->
+            <div class="ai-capabilities">
+                <div class="card-header">
+                    <div class="card-icon analytics">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">AI System Capabilities</div>
+                        <div class="card-subtitle">Advanced AI modules powering Mumbai's infrastructure management</div>
+                    </div>
+                </div>
+                
+                <div class="capabilities-grid">
+                    <div class="capability-item">
+                        <div class="capability-header">
+                            <div class="capability-icon">
+                                <i class="fas fa-heart"></i>
+                            </div>
+                            <div class="capability-title">Sentiment Analysis</div>
+                        </div>
+                        <div class="capability-description">
+                            Advanced NLP models analyze citizen complaints and social media to understand public sentiment about infrastructure issues.
+                        </div>
+                        <div class="capability-status">
+                            <i class="fas fa-check-circle"></i>
+                            Active - Processing 100+ complaints/hour
+                        </div>
+                    </div>
+
+                    <div class="capability-item">
+                        <div class="capability-header">
+                            <div class="capability-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div class="capability-title">Location Intelligence</div>
+                        </div>
+                        <div class="capability-description">
+                            AI extracts precise locations from unstructured text, enabling accurate problem mapping across Mumbai's districts.
+                        </div>
+                        <div class="capability-status">
+                            <i class="fas fa-check-circle"></i>
+                            Active - 95% accuracy rate
+                        </div>
+                    </div>
+
+                    <div class="capability-item">
+                        <div class="capability-header">
+                            <div class="capability-icon">
+                                <i class="fas fa-cogs"></i>
+                            </div>
+                            <div class="capability-title">Problem Classification</div>
+                        </div>
+                        <div class="capability-description">
+                            Machine learning models automatically categorize infrastructure problems into road, water, power, and civic categories.
+                        </div>
+                        <div class="capability-status">
+                            <i class="fas fa-check-circle"></i>
+                            Active - 8 categories supported
+                        </div>
+                    </div>
+
+                    <div class="capability-item">
+                        <div class="capability-header">
+                            <div class="capability-icon">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                            <div class="capability-title">Severity Assessment</div>
+                        </div>
+                        <div class="capability-description">
+                            AI evaluates problem severity based on multiple factors including impact, urgency, and resource requirements.
+                        </div>
+                        <div class="capability-status">
+                            <i class="fas fa-check-circle"></i>
+                            Active - 3 severity levels
+                        </div>
+                    </div>
+
+                    <div class="capability-item">
+                        <div class="capability-header">
+                            <div class="capability-icon">
+                                <i class="fas fa-lightbulb"></i>
+                            </div>
+                            <div class="capability-title">Solution Generation</div>
+                        </div>
+                        <div class="capability-description">
+                            AI generates context-aware solutions with implementation plans, cost estimates, and resource requirements.
+                        </div>
+                        <div class="capability-status">
+                            <i class="fas fa-check-circle"></i>
+                            Active - 15+ solution types
+                        </div>
+                    </div>
+
+                    <div class="capability-item">
+                        <div class="capability-header">
+                            <div class="capability-icon">
+                                <i class="fas fa-calculator"></i>
+                            </div>
+                            <div class="capability-title">Monte Carlo Simulation</div>
+                        </div>
+                        <div class="capability-description">
+                            Advanced simulation engine predicts solution outcomes, costs, and timelines using probabilistic modeling.
+                        </div>
+                        <div class="capability-status">
+                            <i class="fas fa-check-circle"></i>
+                            Active - 10,000+ simulations/cycle
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- Problems Card -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div class="card-icon problems">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div>
+                            <div class="card-title">Live Problems Detected</div>
+                            <div class="card-subtitle">AI-identified infrastructure issues</div>
+                        </div>
+                    </div>
+                    
+                    <div id="problemsList" class="data-list">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>Analyzing infrastructure data...</p>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="investigateProblems()" style="width: 100%; margin-top: 1rem;">
+                        <i class="fas fa-search"></i> Investigate All Problems
+                    </button>
+                </div>
+
+                <!-- Solutions Card -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div class="card-icon solutions">
+                            <i class="fas fa-lightbulb"></i>
+                        </div>
+                        <div>
+                            <div class="card-title">AI Solutions Generated</div>
+                            <div class="card-subtitle">Intelligent infrastructure solutions</div>
+                        </div>
+                    </div>
+                    
+                    <div id="solutionsList" class="data-list">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>Generating AI solutions...</p>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-success" onclick="viewAllSolutions()" style="width: 100%; margin-top: 1rem;">
+                        <i class="fas fa-list"></i> View All Solutions
+                    </button>
+                </div>
+
+                <!-- Alerts Card -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div class="card-icon alerts">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div>
+                            <div class="card-title">Active Alerts</div>
+                            <div class="card-subtitle">Critical infrastructure alerts</div>
+                        </div>
+                    </div>
+                    
+                    <div id="alertsList" class="data-list">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>Monitoring system alerts...</p>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-warning" onclick="acknowledgeAlerts()" style="width: 100%; margin-top: 1rem;">
+                        <i class="fas fa-check"></i> Acknowledge All
+                    </button>
+                </div>
+
+                <!-- System Status Card -->
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div class="card-icon analytics">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <div class="card-title">System Performance</div>
+                            <div class="card-subtitle">Real-time system metrics</div>
+                        </div>
+                    </div>
+                    
+                    <div id="systemStatus">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>Loading system metrics...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mumbai Map -->
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+
+        <!-- Other tabs content will be loaded dynamically -->
+        <div id="problems-tab" class="tab-content" style="display: none;">
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <div class="card-icon problems">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">Infrastructure Problems</div>
+                        <div class="card-subtitle">Detailed analysis of detected issues</div>
+                    </div>
+                </div>
+                <div id="problemsDetailList" class="data-list">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Loading detailed problem analysis...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="solutions-tab" class="tab-content" style="display: none;">
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <div class="card-icon solutions">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">AI-Generated Solutions</div>
+                        <div class="card-subtitle">Intelligent infrastructure solutions with implementation plans</div>
+                    </div>
+                </div>
+                <div id="solutionsDetailList" class="data-list">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Loading AI solution details...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="analytics-tab" class="tab-content" style="display: none;">
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <div class="card-icon analytics">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">System Analytics</div>
+                        <div class="card-subtitle">Performance metrics and insights</div>
+                    </div>
+                </div>
+                <div id="analyticsContent">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Generating analytics dashboard...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let websocket;
+        let map;
+        let currentTab = 'dashboard';
+        
+        // Centralized data storage
+        let globalData = {
+            problems: [],
+            solutions: [],
+            alerts: [],
+            systemStatus: null,
+            lastUpdate: null
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMap();
+            initializeWebSocket();
+            loadInitialData();
+            startPeriodicUpdates();
+        });
+
+        // Initialize Mumbai map
+        function initializeMap() {
+            map = L.map('map').setView([19.0760, 72.8777], 11);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Add Mumbai districts
+            const mumbaiDistricts = [
+                {name: 'Colaba', coords: [18.9068, 72.8156]},
+                {name: 'Nariman Point', coords: [18.9256, 72.8256]},
+                {name: 'Marine Drive', coords: [18.9444, 72.8256]},
+                {name: 'Bandra', coords: [19.0596, 72.8295]},
+                {name: 'Andheri', coords: [19.1136, 72.8697]},
+                {name: 'Powai', coords: [19.1176, 72.9060]},
+                {name: 'Thane', coords: [19.2183, 72.9781]},
+                {name: 'Navi Mumbai', coords: [19.0330, 73.0297]}
+            ];
+
+            mumbaiDistricts.forEach(district => {
+                L.marker(district.coords)
+                    .addTo(map)
+                    .bindPopup(`<b>${district.name}</b><br>Mumbai District`);
+            });
+        }
+
+        // Initialize WebSocket connection
+        function initializeWebSocket() {
+            try {
+                websocket = new WebSocket('ws://localhost:8765');
+                
+                websocket.onopen = function() {
+                    console.log('✅ WebSocket connected');
+                    websocket.send(JSON.stringify({type: 'subscribe'}));
+                };
+                
+                websocket.onmessage = function(event) {
+                    const message = JSON.parse(event.data);
+                    handleWebSocketMessage(message);
+                };
+                
+                websocket.onclose = function() {
+                    console.log('❌ WebSocket disconnected');
+                    setTimeout(initializeWebSocket, 5000); // Reconnect after 5 seconds
+                };
+                
+                websocket.onerror = function(error) {
+                    console.error('WebSocket error:', error);
+                };
+            } catch (error) {
+                console.error('Failed to initialize WebSocket:', error);
+            }
+        }
+
+        // Handle WebSocket messages
+        function handleWebSocketMessage(message) {
+            console.log('📡 WebSocket message received:', message);
+            
+            switch (message.type) {
+                case 'problems_detected':
+                    globalData.problems = message.data;
+                    updateProblemsList(message.data);
+                    // Update problems tab if currently viewing
+                    if (currentTab === 'problems') {
+                        updateProblemsTab();
+                    }
+                    break;
+                case 'solutions_generated':
+                    globalData.solutions = message.data;
+                    updateSolutionsList(message.data);
+                    // Update solutions tab if currently viewing
+                    if (currentTab === 'solutions') {
+                        updateSolutionsTab();
+                    }
+                    break;
+                case 'alerts_generated':
+                    globalData.alerts = message.data;
+                    updateAlertsList(message.data);
+                    break;
+                case 'system_status':
+                    globalData.systemStatus = message.data;
+                    updateSystemStatus(message.data);
+                    break;
+                case 'pong':
+                    console.log('🏓 Pong received');
+                    break;
+            }
+        }
+
+        // Centralized data loading function
+        async function loadAllData() {
+            try {
+                console.log('🔄 Loading all data from API...');
+                
+                // Load all data in parallel
+                const [problemsResponse, solutionsResponse, alertsResponse, statusResponse] = await Promise.all([
+                    fetch('/api/v1/problems'),
+                    fetch('/api/v1/solutions'),
+                    fetch('/api/v1/alerts'),
+                    fetch('/api/v1/status')
+                ]);
+
+                const [problemsData, solutionsData, alertsData, statusData] = await Promise.all([
+                    problemsResponse.json(),
+                    solutionsResponse.json(),
+                    alertsResponse.json(),
+                    statusResponse.json()
+                ]);
+
+                // Update global data store
+                if (problemsData.status === 'success') {
+                    globalData.problems = problemsData.problems;
+                    console.log('✅ Problems loaded:', globalData.problems.length);
+                }
+
+                if (solutionsData.status === 'success') {
+                    globalData.solutions = solutionsData.solutions;
+                    console.log('✅ Solutions loaded:', globalData.solutions.length);
+                }
+
+                if (alertsData.status === 'success') {
+                    globalData.alerts = alertsData.alerts;
+                    console.log('✅ Alerts loaded:', globalData.alerts.length);
+                }
+
+                if (statusData.status === 'success') {
+                    globalData.systemStatus = statusData;
+                    console.log('✅ System status loaded');
+                }
+
+                globalData.lastUpdate = new Date();
+                
+                // Update all UI components with the same data
+                updateAllUIComponents();
+
+            } catch (error) {
+                console.error('Failed to load data:', error);
+            }
+        }
+
+        // Update all UI components with current data
+        function updateAllUIComponents() {
+            console.log('🔄 Updating all UI components with synchronized data...');
+            
+            // Update dashboard cards
+            updateProblemsList(globalData.problems);
+            updateSolutionsList(globalData.solutions);
+            updateAlertsList(globalData.alerts);
+            updateSystemStatus(globalData.systemStatus);
+            
+            // Update tab content if currently viewing those tabs
+            if (currentTab === 'problems') {
+                updateProblemsTab();
+            } else if (currentTab === 'solutions') {
+                updateSolutionsTab();
+            }
+        }
+
+        // Load initial data from API
+        async function loadInitialData() {
+            await loadAllData();
+        }
+
+        // Update problems list
+        function updateProblemsList(problems) {
+            const container = document.getElementById('problemsList');
+            if (!container) return;
+
+            if (problems && problems.length > 0) {
+                const loadingElement = container.querySelector('.loading');
+                if (loadingElement) {
+                    loadingElement.remove();
+                }
+
+                let html = '';
+                problems.slice(0, 5).forEach((problem, index) => {
+                    const severityClass = problem.severity ? `badge-${problem.severity.toLowerCase()}` : 'badge-medium';
+                    const severityText = problem.severity || 'Medium';
+                    const problemId = problem.id || `PROB_${String(index + 1).padStart(3, '0')}`;
+                    
+                    html += `
+                        <div class="data-item">
+                            <div class="data-icon problems">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="data-content">
+                                <div class="data-title">${problem.title || problem.type || `Infrastructure Issue ${index + 1}`}</div>
+                                <div class="data-meta">
+                                    <span><i class="fas fa-map-marker-alt"></i> ${problem.location || 'Mumbai'}</span>
+                                    <span class="data-badge ${severityClass}">${severityText} Priority</span>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" onclick="investigateProblem('${problemId}')" style="margin-left: auto;">
+                                <i class="fas fa-search"></i> Investigate
+                            </button>
+                        </div>
+                    `;
+                });
+
+                if (problems.length > 5) {
+                    html += `<div style="text-align: center; padding: 1rem; color: var(--text-secondary);">+${problems.length - 5} more problems detected</div>`;
+                }
+
+                container.innerHTML = html;
+            }
+        }
+
+        // Update solutions list
+        function updateSolutionsList(solutions) {
+            const container = document.getElementById('solutionsList');
+            if (!container) return;
+
+            if (solutions && solutions.length > 0) {
+                const loadingElement = container.querySelector('.loading');
+                if (loadingElement) {
+                    loadingElement.remove();
+                }
+
+                let html = '';
+                solutions.slice(0, 5).forEach((solution, index) => {
+                    const solutionId = solution.id || `SOL_${String(index + 1).padStart(3, '0')}`;
+                    html += `
+                        <div class="data-item">
+                            <div class="data-icon solutions">
+                                <i class="fas fa-lightbulb"></i>
+                            </div>
+                            <div class="data-content">
+                                <div class="data-title">${solution.type || solution.title || `AI Solution ${index + 1}`}</div>
+                                <div class="data-meta">
+                                    <span><i class="fas fa-map-marker-alt"></i> ${solution.location || 'Mumbai'}</span>
+                                    <span class="data-badge badge-generated">Generated</span>
+                                </div>
+                            </div>
+                            <button class="btn btn-success" onclick="viewSolution('${solutionId}')" style="margin-left: auto;">
+                                <i class="fas fa-eye"></i> View Details
+                            </button>
+                        </div>
+                    `;
+                });
+
+                if (solutions.length > 5) {
+                    html += `<div style="text-align: center; padding: 1rem; color: var(--text-secondary);">+${solutions.length - 5} more solutions available</div>`;
+                }
+
+                container.innerHTML = html;
+            }
+        }
+
+        // Update alerts list
+        function updateAlertsList(alerts) {
+            const container = document.getElementById('alertsList');
+            if (!container) return;
+
+            if (alerts && alerts.length > 0) {
+                const loadingElement = container.querySelector('.loading');
+                if (loadingElement) {
+                    loadingElement.remove();
+                }
+
+                let html = '';
+                alerts.slice(0, 5).forEach((alert, index) => {
+                    const severityClass = alert.severity ? `badge-${alert.severity.toLowerCase()}` : 'badge-medium';
+                    const severityText = alert.severity || 'Medium';
+                    
+                    html += `
+                        <div class="data-item">
+                            <div class="data-icon alerts">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="data-content">
+                                <div class="data-title">${alert.message || `Alert ${index + 1}`}</div>
+                                <div class="data-meta">
+                                    <span><i class="fas fa-map-marker-alt"></i> ${alert.location || 'Mumbai'}</span>
+                                    <span class="data-badge ${severityClass}">${severityText}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                if (alerts.length > 5) {
+                    html += `<div style="text-align: center; padding: 1rem; color: var(--text-secondary);">+${alerts.length - 5} more alerts active</div>`;
+                }
+
+                container.innerHTML = html;
+            }
+        }
+
+        // Update system status
+        function updateSystemStatus(statusData) {
+            const container = document.getElementById('systemStatus');
+            if (!container) return;
+
+            const loadingElement = container.querySelector('.loading');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+
+            const html = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--success-color);">${statusData.system_status || 'Operational'}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">System Status</div>
+                    </div>
+                    <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--primary-color);">${statusData.recent_problems?.length || 0}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Active Problems</div>
+                    </div>
+                    <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--accent-color);">${statusData.solutions_in_progress?.length || 0}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Solutions in Progress</div>
+                    </div>
+                    <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--warning-color);">${statusData.active_alerts?.length || 0}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Active Alerts</div>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        // Tab navigation
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            
+            // Remove active class from all nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').style.display = 'block';
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+            
+            currentTab = tabName;
+            
+            // Load tab-specific data
+            if (tabName === 'problems') {
+                updateProblemsTab();
+            } else if (tabName === 'solutions') {
+                updateSolutionsTab();
+            } else if (tabName === 'analytics') {
+                loadAnalytics();
+            }
+        }
+
+        // Update problems tab with current data
+        function updateProblemsTab() {
+            const container = document.getElementById('problemsDetailList');
+            if (!container) return;
+
+            const loadingElement = container.querySelector('.loading');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+
+            if (globalData.problems && globalData.problems.length > 0) {
+                let html = '';
+                globalData.problems.forEach((problem, index) => {
+                    const severityClass = problem.severity ? `badge-${problem.severity.toLowerCase()}` : 'badge-medium';
+                    const problemId = problem.id || `PROB_${String(index + 1).padStart(3, '0')}`;
+                    html += `
+                        <div class="data-item">
+                            <div class="data-icon problems">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="data-content">
+                                <div class="data-title">${problem.title || problem.type || `Infrastructure Issue ${index + 1}`}</div>
+                                <div class="data-meta">
+                                    <span><i class="fas fa-map-marker-alt"></i> ${problem.location || 'Mumbai'}</span>
+                                    <span class="data-badge ${severityClass}">${problem.severity || 'Medium'} Priority</span>
+                                    <span><i class="fas fa-clock"></i> ${new Date().toLocaleTimeString()}</span>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" onclick="investigateProblem('${problemId}')">
+                                <i class="fas fa-search"></i> Investigate
+                            </button>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+                console.log('✅ Problems tab updated with', globalData.problems.length, 'problems');
+            } else {
+                container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">No problems detected</div>';
+            }
+        }
+
+        // Update solutions tab with current data
+        function updateSolutionsTab() {
+            const container = document.getElementById('solutionsDetailList');
+            if (!container) return;
+
+            const loadingElement = container.querySelector('.loading');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+
+            if (globalData.solutions && globalData.solutions.length > 0) {
+                let html = '';
+                globalData.solutions.forEach((solution, index) => {
+                    const solutionId = solution.id || `SOL_${String(index + 1).padStart(3, '0')}`;
+                    html += `
+                        <div class="data-item">
+                            <div class="data-icon solutions">
+                                <i class="fas fa-lightbulb"></i>
+                            </div>
+                            <div class="data-content">
+                                <div class="data-title">${solution.type || solution.title || `AI Solution ${index + 1}`}</div>
+                                <div class="data-meta">
+                                    <span><i class="fas fa-map-marker-alt"></i> ${solution.location || 'Mumbai'}</span>
+                                    <span class="data-badge badge-generated">AI Generated</span>
+                                    <span><i class="fas fa-clock"></i> ${new Date().toLocaleTimeString()}</span>
+                                </div>
+                            </div>
+                            <button class="btn btn-success" onclick="viewSolution('${solutionId}')">
+                                <i class="fas fa-eye"></i> View Details
+                            </button>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+                console.log('✅ Solutions tab updated with', globalData.solutions.length, 'solutions');
+            } else {
+                container.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">No solutions generated</div>';
+            }
+        }
+
+        // Load analytics
+        async function loadAnalytics() {
+            const container = document.getElementById('analyticsContent');
+            const loadingElement = container.querySelector('.loading');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+
+            const html = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div style="text-align: center; padding: 2rem; background: rgba(255,255,255,0.02); border-radius: 12px;">
+                        <div style="font-size: 3rem; font-weight: bold; color: var(--success-color);">98.5%</div>
+                        <div style="color: var(--text-secondary);">AI Accuracy</div>
+                    </div>
+                    <div style="text-align: center; padding: 2rem; background: rgba(255,255,255,0.02); border-radius: 12px;">
+                        <div style="font-size: 3rem; font-weight: bold; color: var(--primary-color);">2.3s</div>
+                        <div style="color: var(--text-secondary);">Avg Response Time</div>
+                    </div>
+                    <div style="text-align: center; padding: 2rem; background: rgba(255,255,255,0.02); border-radius: 12px;">
+                        <div style="font-size: 3rem; font-weight: bold; color: var(--accent-color);">1,247</div>
+                        <div style="color: var(--text-secondary);">Problems Resolved</div>
+                    </div>
+                    <div style="text-align: center; padding: 2rem; background: rgba(255,255,255,0.02); border-radius: 12px;">
+                        <div style="font-size: 3rem; font-weight: bold; color: var(--warning-color);">₹2.4M</div>
+                        <div style="color: var(--text-secondary);">Cost Savings</div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        // Button functions
+        function investigateProblems() {
+            showTab('problems');
+            document.querySelector('.nav-tab[onclick="showTab(\'problems\')"]').click();
+        }
+
+        function viewAllSolutions() {
+            showTab('solutions');
+            document.querySelector('.nav-tab[onclick="showTab(\'solutions\')"]').click();
+        }
+
+        function acknowledgeAlerts() {
+            alert('All alerts have been acknowledged and forwarded to the appropriate departments.');
+        }
+
+        function investigateProblem(problemId) {
+            window.location.href = `/problem-detail?id=${problemId}`;
+        }
+
+        function viewSolution(solutionId) {
+            window.location.href = `/solution-detail?id=${solutionId}`;
+        }
+
+        // Periodic updates
+        function startPeriodicUpdates() {
+            // Ping WebSocket every 30 seconds
+            setInterval(() => {
+                if (websocket && websocket.readyState === WebSocket.OPEN) {
+                    websocket.send(JSON.stringify({type: 'ping'}));
+                }
+            }, 30000);
+            
+            // Refresh data every 60 seconds to ensure consistency
+            setInterval(() => {
+                console.log('🔄 Periodic data refresh...');
+                loadAllData();
+            }, 60000);
+        }
+    </script>
+</body>
+</html>

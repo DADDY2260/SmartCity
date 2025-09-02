@@ -1,80 +1,185 @@
-# Core AI/ML Libraries
-tensorflow==2.13.0
-torch==2.0.1
-opencv-python==4.8.0.76
-nltk==3.8.1
-scikit-learn==1.3.0
-transformers==4.30.2
+# Enterprise-Grade City Network Monitor Dependencies
+# Core Framework Dependencies
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
 
-# Data Processing
-pandas==2.0.3
-numpy==1.24.3
-scipy==1.11.1
+# Database and ORM
+sqlalchemy>=2.0.0
+asyncpg>=0.29.0
+aiomysql>=0.2.0
+aiosqlite>=0.19.0
+motor>=3.3.0
+redis>=5.0.0
+psycopg2-binary>=2.9.0
+mysql-connector-python>=8.2.0
 
-# Web Framework
-fastapi==0.100.0
-uvicorn==0.23.0
-django==4.2.3
+# Data Processing and Analysis
+numpy>=1.24.0
+pandas>=2.1.0
+scikit-learn>=1.3.0
+opencv-python>=4.8.0
+Pillow>=10.0.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+plotly>=5.17.0
 
-# Database
-psycopg2-binary==2.9.7
-redis==4.6.0
-sqlalchemy==2.0.19
-asyncpg==0.28.0
-alembic==1.11.0
+# Machine Learning and AI
+torch>=2.1.0
+torchvision>=0.16.0
+transformers>=4.35.0
+tensorflow>=2.14.0
+keras>=2.14.0
+scipy>=1.11.0
 
-# Data Collection
-tweepy==4.14.0
-praw==7.7.0
-facebook-sdk==3.1.0
-linkedin-api==2.0.0
-instagram-private-api==1.6.0
-requests==2.31.0
-beautifulsoup4==4.12.2
-
-# Visualization
-plotly==5.15.0
-matplotlib==3.7.2
-folium==0.14.0
-seaborn==0.12.2
-
-# Geospatial
-geopandas==0.13.2
-shapely==2.0.1
-rasterio==1.3.6
-geopy==2.3.0
-
-# Environment & Config
-python-dotenv==1.0.0
-pydantic==2.0.2
-
-# Testing
-pytest==7.4.0
-pytest-asyncio==0.21.1
-
-# Development
-black==23.7.0
-flake8==6.0.0
-pre-commit==3.3.3
-
-# Utilities
-tqdm==4.65.0
-loguru==0.7.0
-
-# IoT and Sensors
-paho-mqtt==1.6.1
-pyserial==3.5
-
-# Image Processing
-Pillow==10.0.0
+# Computer Vision
+opencv-contrib-python>=4.8.0
+imageio>=2.31.0
+albumentations>=1.3.0
 
 # Natural Language Processing
-spacy==3.6.0
-textblob==0.17.1
+nltk>=3.8.0
+spacy>=3.7.0
+textblob>=0.17.0
+vaderSentiment>=3.3.0
 
-# Optimization algorithms
-deap==1.3.3
-pymoo==0.6.0
+# Web Scraping and Data Collection
+requests>=2.31.0
+aiohttp>=3.9.0
+beautifulsoup4>=4.12.0
+selenium>=4.15.0
+scrapy>=2.11.0
+tweepy>=4.14.0
+praw>=7.7.0
 
-# Statistical analysis
-statsmodels==0.14.0 
+# Geospatial and Mapping
+geopandas>=0.14.0
+folium>=0.15.0
+shapely>=2.0.0
+pyproj>=3.6.0
+rasterio>=1.3.0
+sentinelsat>=1.2.0
+
+# IoT and Sensor Data
+paho-mqtt>=1.6.0
+pyserial>=3.5.0
+pyModbus>=3.5.0
+
+# Configuration and Environment
+python-dotenv>=1.0.0
+pyyaml>=6.0.0
+toml>=0.10.0
+configparser>=6.0.0
+watchdog>=3.0.0
+
+# Security and Authentication
+cryptography>=41.0.0
+PyJWT>=2.8.0
+passlib>=1.7.0
+bcrypt>=4.0.0
+python-multipart>=0.0.6
+
+# Monitoring and Metrics
+prometheus-client>=0.19.0
+psutil>=5.9.0
+sentry-sdk>=1.38.0
+
+# Logging and Debugging
+loguru>=0.7.0
+structlog>=23.2.0
+
+# Testing and Development
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+black>=23.10.0
+flake8>=6.1.0
+mypy>=1.7.0
+
+# Documentation
+mkdocs>=1.5.0
+mkdocs-material>=9.4.0
+mkdocstrings>=0.24.0
+
+# Utilities
+python-dateutil>=2.8.0
+pytz>=2023.3
+click>=8.1.0
+rich>=13.6.0
+tqdm>=4.66.0
+colorama>=0.4.6
+
+# Async and Concurrency
+asyncio-mqtt>=0.16.0
+aiofiles>=23.2.0
+aiocache>=0.12.0
+
+# Data Serialization
+msgpack>=1.0.0
+orjson>=3.9.0
+ujson>=5.8.0
+
+# Compression and Archiving
+zstandard>=0.22.0
+lz4>=4.3.0
+
+# Network and Communication
+websockets>=12.0
+aio-pika>=9.3.0
+celery>=5.3.0
+
+# File Handling
+pathlib2>=2.3.0
+watchdog>=3.0.0
+
+# Performance and Optimization
+numba>=0.58.0
+cython>=3.0.0
+
+# Visualization and Reporting
+bokeh>=3.3.0
+dash>=2.14.0
+streamlit>=1.28.0
+
+# API and Web Services
+httpx>=0.25.0
+fastapi-cache2>=0.2.1
+fastapi-limiter>=0.1.5
+
+# Database Migration and Management
+alembic>=1.12.0
+migrate>=0.13.0
+
+# Caching and Performance
+aioredis>=2.0.0
+diskcache>=5.6.0
+
+# Error Handling and Validation
+marshmallow>=3.20.0
+cerberus>=1.3.0
+
+# Time and Date Handling
+arrow>=1.3.0
+pendulum>=2.1.0
+
+# System and Process Management
+psutil>=5.9.0
+py-cpuinfo>=9.0.0
+
+# Network and System Monitoring
+netifaces>=0.11.0
+psutil>=5.9.0
+
+# Development Tools
+pre-commit>=3.5.0
+black>=23.10.0
+isort>=5.12.0
+
+# Optional Dependencies for Advanced Features
+# Uncomment as needed:
+# tensorflow-gpu>=2.14.0  # GPU support for TensorFlow
+# torch-audio>=2.1.0     # Audio processing with PyTorch
+# torch-text>=0.15.0     # Text processing with PyTorch
+# jupyter>=1.0.0         # Jupyter notebooks
+# ipython>=8.17.0        # Enhanced Python shell 

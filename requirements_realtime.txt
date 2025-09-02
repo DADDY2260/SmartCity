@@ -1,0 +1,44 @@
+# Real-Time Infrastructure System Dependencies
+# ==========================================
+
+# Core real-time modules
+aiohttp>=3.8.0
+websockets>=10.0
+asyncio-mqtt>=0.13.0
+redis>=4.0.0
+
+# AI/ML for real-time analysis
+transformers>=4.20.0
+torch>=1.12.0
+textblob>=0.17.0
+nltk>=3.7
+
+# Data processing and analysis
+numpy>=1.21.0
+pandas>=1.3.0
+scikit-learn>=1.0.0
+
+# System monitoring
+psutil>=5.8.0
+
+# Async utilities
+asyncio-throttle>=1.0.0
+aiofiles>=0.8.0
+
+# JSON and serialization
+ujson>=5.0.0
+msgpack>=1.0.0
+
+# Logging and monitoring
+loguru>=0.6.0
+prometheus-client>=0.14.0
+
+# Testing
+pytest>=6.2.0
+pytest-asyncio>=0.18.0
+pytest-mock>=3.6.0
+
+# Development tools
+black>=22.0.0
+flake8>=4.0.0
+mypy>=0.950

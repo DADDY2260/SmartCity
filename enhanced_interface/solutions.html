@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Solutions Dashboard - Mumbai Infrastructure Monitor</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .back-button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #3498db;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        .solutions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .solution-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #27ae60;
+            transition: all 0.3s ease;
+        }
+
+        .solution-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .solution-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .solution-title {
+            color: #2c3e50;
+            font-size: 1.4em;
+            font-weight: bold;
+        }
+
+        .solution-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .status-implemented { background: #d4edda; color: #155724; }
+        .status-in-progress { background: #fff3cd; color: #856404; }
+        .status-planned { background: #d1ecf1; color: #0c5460; }
+        .status-pending { background: #f8d7da; color: #721c24; }
+
+        .solution-description {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .solution-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .metric {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e9ecef;
+        }
+
+        .metric-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .metric-label {
+            color: #7f8c8d;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+
+        .solution-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary { background: #3498db; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .implementation-timeline {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #3498db;
+            transform: translateX(-50%);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+            width: 45%;
+        }
+
+        .timeline-item:nth-child(odd) {
+            left: 0;
+            text-align: right;
+        }
+
+        .timeline-item:nth-child(even) {
+            left: 55%;
+            text-align: left;
+        }
+
+        .timeline-content {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #3498db;
+            position: relative;
+        }
+
+        .timeline-content::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 20px;
+            height: 20px;
+            background: #3498db;
+            border-radius: 50%;
+            transform: translateY(-50%);
+        }
+
+        .timeline-item:nth-child(odd) .timeline-content::before {
+            right: -60px;
+        }
+
+        .timeline-item:nth-child(even) .timeline-content::before {
+            left: -60px;
+        }
+
+        .timeline-date {
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+
+        .timeline-title {
+            color: #2c3e50;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .timeline-description {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .filters {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            color: #2c3e50;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .filter-select {
+            padding: 8px 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            background: white;
+            color: #2c3e50;
+        }
+
+        /* Interactive Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .deployment-actions, .modification-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .plan-steps {
+            margin: 20px 0;
+        }
+
+        .step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+
+        .step-number {
+            background: #3498db;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .step-content h6 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+
+        .step-content p {
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+
+        .step-status {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .step-status.completed { background: #d4edda; color: #155724; }
+        .step-status.in-progress { background: #fff3cd; color: #856404; }
+        .step-status.planned { background: #d1ecf1; color: #0c5460; }
+
+        .detailed-metrics .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e9ecef;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        @media (max-width: 768px) {
+            .solutions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .timeline::before {
+                left: 20px;
+            }
+            
+            .timeline-item {
+                width: 100%;
+                left: 0 !important;
+                text-align: left !important;
+            }
+            
+            .timeline-item .timeline-content::before {
+                left: -50px !important;
+            }
+            
+            .back-button {
+                position: relative;
+                top: auto;
+                left: auto;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-button">← Back to Dashboard</a>
+        
+        <div class="header">
+            <h1>💡 AI Solutions Dashboard</h1>
+            <p>Intelligent Infrastructure Solutions & Implementation Tracking</p>
+        </div>
+
+        <!-- Statistics Overview -->
+        <div class="stats-overview">
+            <div class="stat-card">
+                <div class="stat-value" id="totalSolutions">12</div>
+                <div class="stat-label">Total Solutions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="implementedSolutions">8</div>
+                <div class="stat-label">Implemented</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="inProgressSolutions">3</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="successRate">92%</div>
+                <div class="stat-label">Success Rate</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <h3>🔍 Filter Solutions</h3>
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label class="filter-label">Status</label>
+                    <select class="filter-select" id="statusFilter">
+                        <option value="all">All Status</option>
+                        <option value="implemented">Implemented</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="planned">Planned</option>
+                        <option value="pending">Pending</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Category</label>
+                    <select class="filter-select" id="categoryFilter">
+                        <option value="all">All Categories</option>
+                        <option value="roads">Roads</option>
+                        <option value="water">Water</option>
+                        <option value="power">Power</option>
+                        <option value="waste">Waste Management</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Priority</label>
+                    <select class="filter-select" id="priorityFilter">
+                        <option value="all">All Priorities</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Solutions Grid -->
+        <div class="solutions-grid" id="solutionsGrid">
+            <!-- Solution 1 -->
+            <div class="solution-card" data-solution-id="solution1">
+                <div class="solution-header">
+                    <div class="solution-title">Smart Pothole Repair System</div>
+                    <div class="solution-status status-implemented">Implemented</div>
+                </div>
+                <div class="solution-description">
+                    AI-powered automated pothole detection and repair using advanced materials. 
+                    Reduces repair time by 70% and increases road lifespan by 3x.
+                </div>
+                <div class="solution-metrics">
+                    <div class="metric">
+                        <div class="metric-value">70%</div>
+                        <div class="metric-label">Time Saved</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">3x</div>
+                        <div class="metric-label">Lifespan</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">₹2.5L</div>
+                        <div class="metric-label">Cost Saved</div>
+                    </div>
+                </div>
+                <div class="solution-actions">
+                    <button class="btn btn-info" onclick="viewDetails('solution1')">📊 View Details</button>
+                    <button class="btn btn-success" onclick="deploySolution('solution1')">🚀 Deploy</button>
+                    <button class="btn btn-warning" onclick="modifySolution('solution1')">✏️ Modify</button>
+                </div>
+            </div>
+
+            <!-- Solution 2 -->
+            <div class="solution-card" data-solution-id="solution2">
+                <div class="solution-header">
+                    <div class="solution-title">Water Infrastructure Monitoring</div>
+                    <div class="solution-status status-in-progress">In Progress</div>
+                </div>
+                <div class="solution-description">
+                    IoT sensors for real-time water quality and pipeline health monitoring. 
+                    Prevents 90% of water-related infrastructure failures.
+                </div>
+                <div class="solution-metrics">
+                    <div class="metric">
+                        <div class="metric-value">90%</div>
+                        <div class="metric-label">Failure Prevention</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">24/7</div>
+                        <div class="metric-label">Monitoring</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">₹5L</div>
+                        <div class="metric-label">Annual Savings</div>
+                    </div>
+                </div>
+                <div class="solution-actions">
+                    <button class="btn btn-info" onclick="viewDetails('solution2')">📊 View Details</button>
+                    <button class="btn btn-success" onclick="deploySolution('solution2')">🚀 Deploy</button>
+                    <button class="btn btn-warning" onclick="modifySolution('solution2')">✏️ Modify</button>
+                </div>
+            </div>
+
+            <!-- Solution 3 -->
+            <div class="solution-card" data-solution-id="solution3">
+                <div class="solution-header">
+                    <div class="solution-title">Smart Grid Optimization</div>
+                    <div class="solution-status status-planned">Planned</div>
+                </div>
+                <div class="solution-description">
+                    Machine learning algorithms for power distribution optimization and outage prevention. 
+                    Reduces energy waste by 25% and improves grid reliability.
+                </div>
+                <div class="solution-metrics">
+                    <div class="metric">
+                        <div class="metric-value">25%</div>
+                        <div class="metric-label">Energy Saved</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">99.9%</div>
+                        <div class="metric-label">Uptime</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">₹8L</div>
+                        <div class="metric-label">Annual Savings</div>
+                    </div>
+                </div>
+                <div class="solution-actions">
+                    <button class="btn btn-info" onclick="viewDetails('solution3')">📊 View Details</button>
+                    <button class="btn btn-success" onclick="deploySolution('solution3')">🚀 Deploy</button>
+                    <button class="btn btn-warning" onclick="modifySolution('solution3')">✏️ Modify</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Implementation Timeline -->
+        <div class="implementation-timeline">
+            <h3>📅 Implementation Timeline</h3>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="timeline-date">Q1 2025</div>
+                        <div class="timeline-title">Smart Pothole System</div>
+                        <div class="timeline-description">Successfully implemented across 15 major roads</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="timeline-date">Q2 2025</div>
+                        <div class="timeline-title">Water Monitoring</div>
+                        <div class="timeline-description">IoT sensors deployment in progress</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="timeline-date">Q3 2025</div>
+                        <div class="timeline-title">Smart Grid</div>
+                        <div class="timeline-description">Planning and feasibility study</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="timeline-date">Q4 2025</div>
+                        <div class="timeline-title">City-wide Rollout</div>
+                        <div class="timeline-description">Full implementation across Mumbai</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Action functions
+        function viewDetails(solutionId) {
+            // Show detailed solution view
+            const solutionCard = document.querySelector(`[data-solution-id="${solutionId}"]`);
+            if (!solutionCard) return;
+            
+            const solutionTitle = solutionCard.querySelector('.solution-title').textContent;
+            const solutionDescription = solutionCard.querySelector('.solution-description').textContent;
+            
+            // Create detailed view
+            const detailedView = `
+                <div class="card" style="margin-top: 20px; border-left: 5px solid #27ae60;">
+                    <h3>📊 Detailed Solution Analysis</h3>
+                    <div class="solution-details">
+                        <h4>${solutionTitle}</h4>
+                        <p><strong>Description:</strong> ${solutionDescription}</p>
+                        
+                        <div class="detailed-metrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 20px 0;">
+                            <div class="metric-card">
+                                <h5>📈 Implementation Timeline</h5>
+                                <div class="timeline-progress">
+                                    <div class="progress-bar" style="width: 100%; height: 20px; background: #e9ecef; border-radius: 10px; overflow: hidden; margin: 10px 0;">
+                                        <div class="progress-fill" style="height: 100%; background: linear-gradient(90deg, #3498db, #2ecc71); width: 75%; border-radius: 10px;"></div>
+                                    </div>
+                                    <p>75% Complete</p>
+                                </div>
+                            </div>
+                            <div class="metric-card">
+                                <h5>💰 Cost Analysis</h5>
+                                <div class="cost-breakdown">
+                                    <p><strong>Initial Investment:</strong> ₹12L</p>
+                                    <p><strong>Annual Savings:</strong> ₹8L</p>
+                                    <p><strong>ROI:</strong> 67%</p>
+                                </div>
+                            </div>
+                            <div class="metric-card">
+                                <h5>🎯 Success Metrics</h5>
+                                <div class="success-metrics">
+                                    <p><strong>Efficiency Gain:</strong> 85%</p>
+                                    <p><strong>Time Saved:</strong> 60%</p>
+                                    <p><strong>Quality Improvement:</strong> 3x</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="implementation-plan">
+                            <h5>📋 Implementation Plan</h5>
+                            <div class="plan-steps">
+                                <div class="step">
+                                    <span class="step-number">1</span>
+                                    <div class="step-content">
+                                        <h6>Phase 1: Assessment & Planning</h6>
+                                        <p>Detailed infrastructure analysis and solution design</p>
+                                        <span class="step-status completed">✅ Completed</span>
+                                    </div>
+                                </div>
+                                <div class="step">
+                                    <span class="step-number">2</span>
+                                    <div class="step-content">
+                                        <h6>Phase 2: Pilot Implementation</h6>
+                                        <p>Small-scale testing in selected areas</p>
+                                        <span class="step-status in-progress">🔄 In Progress</span>
+                                    </div>
+                                </div>
+                                <div class="step">
+                                    <span class="step-number">3</span>
+                                    <div class="step-content">
+                                        <h6>Phase 3: Full Deployment</h6>
+                                        <p>City-wide implementation and monitoring</p>
+                                        <span class="step-status planned">📅 Planned</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="action-buttons" style="margin-top: 20px;">
+                            <button class="btn btn-success" onclick="implementSolution('${solutionId}')">🚀 Start Implementation</button>
+                            <button class="btn btn-info" onclick="generateReport('${solutionId}')">📊 Generate Report</button>
+                            <button class="btn btn-warning" onclick="modifySolution('${solutionId}')">✏️ Modify Plan</button>
+                            <button class="btn btn-secondary" onclick="closeDetails()">← Back to Solutions</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove any existing detailed view
+            const existingDetails = document.querySelector('.solution-details');
+            if (existingDetails) {
+                existingDetails.closest('.card').remove();
+            }
+            
+            // Insert detailed view after the solutions grid
+            const solutionsGrid = document.getElementById('solutionsGrid');
+            solutionsGrid.insertAdjacentHTML('afterend', detailedView);
+        }
+
+        function deploySolution(solutionId) {
+            // Show deployment interface
+            const deploymentInterface = `
+                <div class="card" style="margin-top: 20px; border-left: 5px solid #27ae60;">
+                    <h3>🚀 Deploy Solution</h3>
+                    <div class="deployment-form">
+                        <div class="form-group">
+                            <label>Deployment Scope:</label>
+                            <select id="deploymentScope" style="width: 100%; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; margin: 10px 0;">
+                                <option value="pilot">Pilot (Small Area)</option>
+                                <option value="district">District Level</option>
+                                <option value="city">City Wide</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Timeline:</label>
+                            <select id="deploymentTimeline" style="width: 100%; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; margin: 10px 0;">
+                                <option value="immediate">Immediate (Next 24h)</option>
+                                <option value="week">Within 1 Week</option>
+                                <option value="month">Within 1 Month</option>
+                                <option value="quarter">Within 3 Months</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Team Size:</label>
+                            <select id="teamSize" style="width: 100%; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; margin: 10px 0;">
+                                <option value="small">Small Team (5-10 people)</option>
+                                <option value="medium">Medium Team (10-25 people)</option>
+                                <option value="large">Large Team (25+ people)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Additional Notes:</label>
+                            <textarea id="deploymentNotes" placeholder="Any specific requirements or constraints..." style="width: 100%; height: 80px; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; margin: 10px 0; resize: vertical;"></textarea>
+                        </div>
+                        
+                        <div class="deployment-actions">
+                            <button class="btn btn-success" onclick="confirmDeployment('${solutionId}')">🚀 Confirm Deployment</button>
+                            <button class="btn btn-secondary" onclick="cancelDeployment()">❌ Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove any existing deployment interface
+            const existingDeployment = document.querySelector('.deployment-form');
+            if (existingDeployment) {
+                existingDeployment.closest('.card').remove();
+            }
+            
+            // Insert deployment interface
+            const solutionsGrid = document.getElementById('solutionsGrid');
+            solutionsGrid.insertAdjacentHTML('afterend', deploymentInterface);
+        }
+
+        function modifySolution(solutionId) {
+            // Show modification interface
+            const modificationInterface = `
+                <div class="card" style="margin-top: 20px; border-left: 5px solid #f39c12;">
+                    <h3>✏️ Modify Solution</h3>
+                    <div class="modification-form">
+                        <div class="form-group">
+                            <label>Solution Name:</label>
+                            <input type="text" id="solutionName" value="Smart Infrastructure Solution" style="width: 100%; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; margin: 10px 0;">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Description:</label>
+                            <textarea id="solutionDescription" style="width: 100%; height: 100px; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; margin: 10px 0; resize: vertical;">AI-powered infrastructure optimization system</textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Priority Level:</label>
+                            <select id="solutionPriority" style="width: 100%; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; margin: 10px 0;">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="critical">Critical</option>
+                            </select>
+                        </div>
+                        
+                        <div class="modification-actions">
+                            <button class="btn btn-success" onclick="saveModifications('${solutionId}')">💾 Save Changes</button>
+                            <button class="btn btn-warning" onclick="resetModifications()">🔄 Reset</button>
+                            <button class="btn btn-secondary" onclick="cancelModification()">❌ Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove any existing modification interface
+            const existingModification = document.querySelector('.modification-form');
+            if (existingModification) {
+                existingModification.closest('.card').remove();
+            }
+            
+            // Insert modification interface
+            const solutionsGrid = document.getElementById('solutionsGrid');
+            solutionsGrid.insertAdjacentHTML('afterend', modificationInterface);
+        }
+
+        // Additional helper functions
+        function closeDetails() {
+            const detailedView = document.querySelector('.solution-details');
+            if (detailedView) {
+                detailedView.closest('.card').remove();
+            }
+        }
+
+        function confirmDeployment(solutionId) {
+            const scope = document.getElementById('deploymentScope').value;
+            const timeline = document.getElementById('deploymentTimeline').value;
+            const teamSize = document.getElementById('teamSize').value;
+            const notes = document.getElementById('deploymentNotes').value;
+            
+            alert(`Deployment confirmed!\n\nScope: ${scope}\nTimeline: ${timeline}\nTeam Size: ${teamSize}\n\nDeployment will begin immediately.`);
+            
+            // Remove deployment interface
+            const deploymentInterface = document.querySelector('.deployment-form');
+            if (deploymentInterface) {
+                deploymentInterface.closest('.card').remove();
+            }
+        }
+
+        function cancelDeployment() {
+            const deploymentInterface = document.querySelector('.deployment-form');
+            if (deploymentInterface) {
+                deploymentInterface.closest('.card').remove();
+            }
+        }
+
+        function saveModifications(solutionId) {
+            const name = document.getElementById('solutionName').value;
+            const description = document.getElementById('solutionDescription').value;
+            const priority = document.getElementById('solutionPriority').value;
+            
+            alert(`Modifications saved!\n\nName: ${name}\nPriority: ${priority}\n\nChanges have been applied to the solution.`);
+            
+            // Remove modification interface
+            const modificationInterface = document.querySelector('.modification-form');
+            if (modificationInterface) {
+                modificationInterface.closest('.card').remove();
+            }
+        }
+
+        function resetModifications() {
+            document.getElementById('solutionName').value = 'Smart Infrastructure Solution';
+            document.getElementById('solutionDescription').value = 'AI-powered infrastructure optimization system';
+            document.getElementById('solutionPriority').value = 'medium';
+        }
+
+        function cancelModification() {
+            const modificationInterface = document.querySelector('.modification-form');
+            if (modificationInterface) {
+                modificationInterface.closest('.card').remove();
+            }
+        }
+
+        function generateReport(solutionId) {
+            alert('Generating comprehensive report for solution... This will be available in the reports section.');
+        }
+
+        function implementSolution(solutionId) {
+            alert('Implementation initiated! Team will begin work within 2 hours.');
+        }
+
+        // Filter functionality
+        document.getElementById('statusFilter').addEventListener('change', filterSolutions);
+        document.getElementById('categoryFilter').addEventListener('change', filterSolutions);
+        document.getElementById('priorityFilter').addEventListener('change', filterSolutions);
+
+        function filterSolutions() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const priorityFilter = document.getElementById('priorityFilter').value;
+            
+            // Here you would implement the actual filtering logic
+            console.log('Filtering solutions:', { statusFilter, categoryFilter, priorityFilter });
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load real-time solution data from AI system
+            loadRealTimeSolutions();
+            console.log('Solutions dashboard loaded');
+        });
+
+        // Load real-time solutions from AI system
+        async function loadRealTimeSolutions() {
+            try {
+                updateStatus('Loading solutions from AI system...', 'warning');
+                
+                const solutionsResponse = await fetch('/api/v1/solutions');
+                if (solutionsResponse.ok) {
+                    const solutions = await solutionsResponse.json();
+                    if (solutions.status === 'success' && solutions.solutions && solutions.solutions.length > 0) {
+                        // Show real solutions from AI system
+                        updateSolutionsWithRealData(solutions.solutions);
+                        updateStatus('Connected to Live AI Solution Generator', 'success');
+                    } else {
+                        // Show demo solutions if no real data
+                        showDemoSolutions();
+                        updateStatus('Live AI System Not Available - Showing Demo Data', 'warning');
+                    }
+                } else {
+                    // Show demo solutions if API fails
+                    showDemoSolutions();
+                    updateStatus('API Connection Failed - Showing Demo Data', 'warning');
+                }
+            } catch (error) {
+                console.error('Error loading real-time solutions:', error);
+                showDemoSolutions();
+                updateStatus('Connection Error - Showing Demo Data', 'warning');
+            }
+        }
+
+        // Update solutions with real data from AI system
+        function updateSolutionsWithRealData(realSolutions) {
+            const solutionsGrid = document.getElementById('solutionsGrid');
+            
+            let html = '';
+            realSolutions.forEach((solution, index) => {
+                const statusClass = getStatusClass(solution.status || 'planned');
+                const statusText = solution.status || 'Planned';
+                
+                html += `
+                    <div class="solution-card" data-solution-id="real_${index}">
+                        <div class="solution-header">
+                            <div class="solution-title">${solution.type || 'AI Generated Solution'}</div>
+                            <div class="solution-status ${statusClass}">${statusText}</div>
+                        </div>
+                        <div class="solution-description">
+                            ${solution.description || 'AI-generated infrastructure solution'}
+                        </div>
+                        <div class="solution-metrics">
+                            <div class="metric">
+                                <div class="metric-value">${solution.efficiency || '85%'}</div>
+                                <div class="metric-label">Efficiency</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">${solution.cost_savings || '₹5L'}</div>
+                                <div class="metric-label">Cost Savings</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">${solution.implementation_time || '3mo'}</div>
+                                <div class="metric-label">Timeline</div>
+                            </div>
+                        </div>
+                        <div class="solution-actions">
+                            <button class="btn btn-info" onclick="viewDetails('real_${index}')">📊 View Details</button>
+                            <button class="btn btn-success" onclick="deploySolution('real_${index}')">🚀 Deploy</button>
+                            <button class="btn btn-warning" onclick="modifySolution('real_${index}')">✏️ Modify</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            solutionsGrid.innerHTML = html;
+            
+            // Update statistics with real data
+            updateStatisticsWithRealData(realSolutions);
+        }
+
+        // Show demo solutions when live system not available
+        function showDemoSolutions() {
+            const demoSolutions = [
+                {
+                    id: 'demo_1',
+                    type: 'Smart Pothole Repair System',
+                    description: 'AI-powered automated repair using advanced composite materials. Reduces repair time by 70% and increases road lifespan by 3x.',
+                    status: 'Implemented',
+                    efficiency: '70%',
+                    cost_savings: '₹2.5L',
+                    implementation_time: '2mo'
+                },
+                {
+                    id: 'demo_2',
+                    type: 'Water Infrastructure Monitoring',
+                    description: 'IoT sensors for real-time water quality and pipeline health monitoring. Prevents 90% of water-related infrastructure failures.',
+                    status: 'In Progress',
+                    efficiency: '90%',
+                    cost_savings: '₹5L',
+                    implementation_time: '6mo'
+                },
+                {
+                    id: 'demo_3',
+                    type: 'Smart Grid Optimization',
+                    description: 'Machine learning algorithms for power distribution optimization and outage prevention. Reduces energy waste by 25% and improves grid reliability.',
+                    status: 'Planned',
+                    efficiency: '25%',
+                    cost_savings: '₹8L',
+                    implementation_time: '12mo'
+                }
+            ];
+            
+            updateSolutionsWithRealData(demoSolutions);
+        }
+
+        // Update statistics with real data
+        function updateStatisticsWithRealData(solutions) {
+            const totalSolutions = solutions.length;
+            const implementedSolutions = solutions.filter(s => s.status === 'Implemented').length;
+            const inProgressSolutions = solutions.filter(s => s.status === 'In Progress').length;
+            const successRate = totalSolutions > 0 ? Math.round((implementedSolutions / totalSolutions) * 100) : 0;
+            
+            document.getElementById('totalSolutions').textContent = totalSolutions;
+            document.getElementById('implementedSolutions').textContent = implementedSolutions;
+            document.getElementById('inProgressSolutions').textContent = inProgressSolutions;
+            document.getElementById('successRate').textContent = successRate + '%';
+        }
+
+        // Get CSS class for solution status
+        function getStatusClass(status) {
+            switch (status.toLowerCase()) {
+                case 'implemented': return 'status-implemented';
+                case 'in progress': return 'status-in-progress';
+                case 'planned': return 'status-planned';
+                case 'pending': return 'status-pending';
+                default: return 'status-planned';
+            }
+        }
+
+        // Update status display
+        function updateStatus(message, type) {
+            console.log(`Status: ${message} (${type})`);
+            // You can add a status banner here if needed
+        }
+    </script>
+</body>
+</html>

@@ -30,9 +30,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from ..database.models import InfrastructureIssue, CitizenFeedback, AnalysisResult
-from ..data_collection import SocialMediaCollector, VisualDataCollector
-from ..analysis import DamageDetector, SentimentAnalyzer
+from database.models import InfrastructureIssue, CitizenFeedback, AnalysisResult
+from data_collection import SocialMediaCollector, VisualDataCollector
+from analysis import DamageDetector, SentimentAnalyzer
 
 
 class UserRole(Enum):

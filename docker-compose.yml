@@ -1,0 +1,582 @@
+version: '3.8'
+
+# City Network Monitor (CNM) - Enterprise Edition
+# Complete development and production environment
+
+services:
+  # Main Application
+  cnm:
+    build:
+      context: .
+      target: production
+    container_name: cnm-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+      - "8001:8001"  # Metrics endpoint
+    environment:
+      # Application Configuration
+      - APP_ENV=production
+      - APP_NAME=City Network Monitor
+      - APP_VERSION=2.0.0
+      
+      # Database Configuration
+      - DATABASE_URL=postgresql://cnm:cnm_password@postgres:5432/cnm_db
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=cnm_db
+      - DATABASE_USER=cnm
+      - DATABASE_PASSWORD=cnm_password
+      
+      # Redis Configuration
+      - REDIS_URL=redis://redis:6379
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - REDIS_PASSWORD=
+      
+      # API Configuration
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - API_WORKERS=4
+      - API_RELOAD=false
+      
+      # Security Configuration
+      - SECRET_KEY=${SECRET_KEY:-your-super-secret-key-change-in-production}
+      - JWT_SECRET=${JWT_SECRET:-your-jwt-secret-change-in-production}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-your-encryption-key-change-in-production}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      
+      # External API Keys
+      - TWITTER_API_KEY=${TWITTER_API_KEY}
+      - NASA_API_KEY=${NASA_API_KEY}
+      - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+      
+      # Monitoring Configuration
+      - PROMETHEUS_ENABLED=true
+      - METRICS_PORT=8001
+      - HEALTH_CHECK_INTERVAL=30
+      
+      # Logging Configuration
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - LOG_FILE=/app/logs/cnm.log
+      
+      # Data Collection Configuration
+      - DATA_COLLECTION_INTERVAL=3600
+      - MAX_CONCURRENT_COLLECTORS=10
+      - DATA_RETENTION_DAYS=90
+      
+      # AI Model Configuration
+      - AI_MODEL_PATH=/app/models
+      - AI_MODEL_CACHE_SIZE=1000
+      - AI_INFERENCE_TIMEOUT=30
+      
+      # File Storage Configuration
+      - UPLOAD_DIR=/app/uploads
+      - EXPORT_DIR=/app/exports
+      - MAX_FILE_SIZE=100MB
+      - ALLOWED_FILE_TYPES=jpg,jpeg,png,gif,pdf,doc,docx
+      
+      # Performance Configuration
+      - CONNECTION_POOL_SIZE=20
+      - QUERY_CACHE_TTL=300
+      - MAX_QUERY_EXECUTION_TIME=30
+      - BACKGROUND_TASK_WORKERS=5
+      
+      # Backup Configuration
+      - BACKUP_ENABLED=true
+      - BACKUP_INTERVAL=86400
+      - BACKUP_RETENTION_DAYS=30
+      - BACKUP_PATH=/app/backups
+      
+      # Notification Configuration
+      - EMAIL_ENABLED=${EMAIL_ENABLED:-false}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - NOTIFICATION_EMAIL=${NOTIFICATION_EMAIL}
+      
+      # Slack Configuration
+      - SLACK_ENABLED=${SLACK_ENABLED:-false}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
+      - SLACK_CHANNEL=${SLACK_CHANNEL}
+      
+      # Development Configuration
+      - DEBUG=false
+      - TESTING=false
+      - MOCK_EXTERNAL_APIS=false
+      
+      # Wait for dependencies
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+      - ./cache:/app/cache
+      - ./uploads:/app/uploads
+      - ./exports:/app/exports
+      - ./backups:/app/backups
+      - ./models:/app/models
+      - ./config:/app/config
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - cnm-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2.0'
+        reservations:
+          memory: 2G
+          cpus: '1.0'
+
+  # Development Application
+  cnm-dev:
+    build:
+      context: .
+      target: development
+    container_name: cnm-dev
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+      - "8003:8001"
+    environment:
+      - APP_ENV=development
+      - DEBUG=true
+      - API_RELOAD=true
+      - DATABASE_URL=postgresql://cnm:cnm_password@postgres:5432/cnm_dev_db
+      - REDIS_URL=redis://redis:6379/1
+    volumes:
+      - .:/app
+      - ./logs:/app/logs
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cnm-network
+    profiles:
+      - dev
+
+  # Testing Application
+  cnm-test:
+    build:
+      context: .
+      target: testing
+    container_name: cnm-test
+    restart: "no"
+    environment:
+      - APP_ENV=testing
+      - TESTING=true
+      - DATABASE_URL=postgresql://cnm:cnm_password@postgres:5432/cnm_test_db
+      - REDIS_URL=redis://redis:6379/2
+    volumes:
+      - .:/app
+      - ./logs:/app/logs
+      - ./test-results:/app/test-results
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cnm-network
+    profiles:
+      - test
+
+  # CI/CD Application
+  cnm-ci:
+    build:
+      context: .
+      target: ci
+    container_name: cnm-ci
+    restart: "no"
+    environment:
+      - APP_ENV=ci
+      - CI=true
+      - DATABASE_URL=postgresql://cnm:cnm_password@postgres:5432/cnm_ci_db
+      - REDIS_URL=redis://redis:6379/3
+    volumes:
+      - .:/app
+      - ./logs:/app/logs
+      - ./ci-results:/app/ci-results
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cnm-network
+    profiles:
+      - ci
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: cnm-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=cnm_db
+      - POSTGRES_USER=cnm
+      - POSTGRES_PASSWORD=cnm_password
+      - POSTGRES_MULTIPLE_DATABASES=cnm_db,cnm_dev_db,cnm_test_db,cnm_ci_db
+      - POSTGRES_INITDB_ARGS=--encoding=UTF-8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh
+      - ./docker/postgres/postgresql.conf:/etc/postgresql/postgresql.conf
+    ports:
+      - "5432:5432"
+    networks:
+      - cnm-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cnm -d cnm_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: cnm-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass "" --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf
+    ports:
+      - "6379:6379"
+    networks:
+      - cnm-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  # Elasticsearch for Search
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: cnm-elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - cluster.name=cnm-cluster
+      - node.name=cnm-node
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    networks:
+      - cnm-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+
+  # Kibana for Logs and Analytics
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: cnm-kibana
+    restart: unless-stopped
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - KIBANA_INDEX_PATTERN=cnm-*
+    volumes:
+      - ./docker/kibana/kibana.yml:/usr/share/kibana/config/kibana.yml
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - cnm-network
+    profiles:
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  # Prometheus for Metrics
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: cnm-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - cnm-network
+    profiles:
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  # Grafana for Dashboards
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: cnm-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - cnm-network
+    profiles:
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: cnm-nginx
+    restart: unless-stopped
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d
+      - ./docker/nginx/ssl:/etc/nginx/ssl
+      - ./logs/nginx:/var/log/nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - cnm
+    networks:
+      - cnm-network
+    profiles:
+      - production
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+        reservations:
+          memory: 256M
+          cpus: '0.1'
+
+  # Celery Worker for Background Tasks
+  celery-worker:
+    build:
+      context: .
+      target: production
+    container_name: cnm-celery-worker
+    restart: unless-stopped
+    command: celery -A api.celery_app worker --loglevel=info --concurrency=4
+    environment:
+      - APP_ENV=production
+      - DATABASE_URL=postgresql://cnm:cnm_password@postgres:5432/cnm_db
+      - REDIS_URL=redis://redis:6379
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+      - ./cache:/app/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cnm-network
+    profiles:
+      - production
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+
+  # Celery Beat for Scheduled Tasks
+  celery-beat:
+    build:
+      context: .
+      target: production
+    container_name: cnm-celery-beat
+    restart: unless-stopped
+    command: celery -A api.celery_app beat --loglevel=info
+    environment:
+      - APP_ENV=production
+      - DATABASE_URL=postgresql://cnm:cnm_password@postgres:5432/cnm_db
+      - REDIS_URL=redis://redis:6379
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cnm-network
+    profiles:
+      - production
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  # Flower for Celery Monitoring
+  flower:
+    image: mher/flower:2.0.1
+    container_name: cnm-flower
+    restart: unless-stopped
+    command: celery flower --broker=redis://redis:6379/0 --result-backend=redis://redis:6379/0
+    ports:
+      - "5555:5555"
+    depends_on:
+      - redis
+    networks:
+      - cnm-network
+    profiles:
+      - production
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+        reservations:
+          memory: 256M
+          cpus: '0.1'
+
+  # Backup Service
+  backup:
+    image: postgres:15-alpine
+    container_name: cnm-backup
+    restart: "no"
+    environment:
+      - POSTGRES_DB=cnm_db
+      - POSTGRES_USER=cnm
+      - POSTGRES_PASSWORD=cnm_password
+      - POSTGRES_HOST=postgres
+    volumes:
+      - ./docker/backup/backup.sh:/backup.sh
+      - ./backups:/backups
+    depends_on:
+      - postgres
+    networks:
+      - cnm-network
+    profiles:
+      - backup
+    command: ["/bin/sh", "/backup.sh"]
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  elasticsearch_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  cnm-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# Profiles for different environments
+# Development: docker-compose --profile dev up
+# Testing: docker-compose --profile test up
+# Production: docker-compose --profile production up
+# Monitoring: docker-compose --profile monitoring up
+# CI/CD: docker-compose --profile ci up
+# Backup: docker-compose --profile backup up

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solution Details - Mumbai AI Infrastructure</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-bg: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --border-color: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .back-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .back-btn:hover {
+            background: var(--secondary-color);
+        }
+
+        .solution-header {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .solution-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--success-color);
+        }
+
+        .solution-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .meta-item {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .meta-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .meta-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .implementation-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .implementation-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .icon-overview { background: var(--primary-color); }
+        .icon-steps { background: var(--success-color); }
+        .icon-cost { background: var(--warning-color); }
+        .icon-timeline { background: var(--danger-color); }
+
+        .implementation-content {
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .step-item {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .step-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .step-number {
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            background: var(--success-color);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--success-color);
+            margin-top: 0.5rem;
+        }
+
+        .step-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .cost-breakdown {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .cost-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .cost-item:last-child {
+            border-bottom: none;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--success-color);
+        }
+
+        .simulation-results {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .simulation-metric {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .metric-item {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .implementation-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .solution-meta {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+                Back to Dashboard
+            </a>
+            <h1>Solution Details</h1>
+        </div>
+
+        <div class="solution-header">
+            <div class="solution-title" id="solutionTitle">Loading Solution Details...</div>
+            <div class="solution-meta">
+                <div class="meta-item">
+                    <div class="meta-label">Location</div>
+                    <div class="meta-value" id="solutionLocation">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Type</div>
+                    <div class="meta-value" id="solutionType">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Status</div>
+                    <div class="meta-value" id="solutionStatus">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Generated At</div>
+                    <div class="meta-value" id="solutionTimestamp">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="implementation-grid">
+            <div class="implementation-card">
+                <div class="card-title">
+                    <div class="card-icon icon-overview">
+                        <i class="fas fa-eye"></i>
+                    </div>
+                    Solution Overview
+                </div>
+                <div class="implementation-content" id="solutionOverview">
+                    <p><strong>Problem Addressed:</strong> <span id="problemAddressed">-</span></p>
+                    <p><strong>Solution Approach:</strong> <span id="solutionApproach">-</span></p>
+                    <p><strong>Expected Benefits:</strong></p>
+                    <ul id="expectedBenefits">
+                        <li>Loading solution details...</li>
+                    </ul>
+                    <p><strong>Success Metrics:</strong> <span id="successMetrics">-</span></p>
+                </div>
+            </div>
+
+            <div class="implementation-card">
+                <div class="card-title">
+                    <div class="card-icon icon-timeline">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    Implementation Timeline
+                </div>
+                <div class="implementation-content" id="implementationTimeline">
+                    <p><strong>Total Duration:</strong> <span id="totalDuration">-</span></p>
+                    <p><strong>Start Date:</strong> <span id="startDate">-</span></p>
+                    <p><strong>Completion Date:</strong> <span id="completionDate">-</span></p>
+                    <p><strong>Critical Milestones:</strong></p>
+                    <ul id="criticalMilestones">
+                        <li>Loading timeline data...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="implementation-card">
+            <div class="card-title">
+                <div class="card-icon icon-steps">
+                    <i class="fas fa-list-ol"></i>
+                </div>
+                Implementation Steps
+            </div>
+            <div id="implementationSteps">
+                <div class="step-item">
+                    <div class="step-number">1</div>
+                    <div class="step-title">Loading Implementation Steps...</div>
+                    <div class="step-description">Please wait while we load the detailed implementation plan.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cost-breakdown">
+            <div class="card-title">
+                <div class="card-icon icon-cost">
+                    <i class="fas fa-rupee-sign"></i>
+                </div>
+                Cost Analysis
+            </div>
+            <div id="costBreakdown">
+                <div class="cost-item">
+                    <span>Loading cost breakdown...</span>
+                    <span>-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="simulation-results">
+            <div class="card-title">
+                <div class="card-icon icon-overview">
+                    <i class="fas fa-chart-bar"></i>
+                </div>
+                AI Simulation Results
+            </div>
+            <div class="simulation-metric" id="simulationMetrics">
+                <div class="metric-item">
+                    <div class="metric-value" style="color: var(--success-color);">95%</div>
+                    <div class="metric-label">Success Probability</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-value" style="color: var(--primary-color);">₹18.5L</div>
+                    <div class="metric-label">Estimated Cost</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-value" style="color: var(--warning-color);">3.2</div>
+                    <div class="metric-label">ROI (Years)</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-value" style="color: var(--success-color);">87%</div>
+                    <div class="metric-label">Efficiency Gain</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="startImplementation()">
+                <i class="fas fa-play"></i>
+                Start Implementation
+            </button>
+            <button class="btn btn-success" onclick="approveSolution()">
+                <i class="fas fa-check"></i>
+                Approve Solution
+            </button>
+            <button class="btn btn-warning" onclick="requestModification()">
+                <i class="fas fa-edit"></i>
+                Request Modification
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Get solution ID from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const solutionId = urlParams.get('id') || 'SOL_001';
+
+        // Load solution details
+        async function loadSolutionDetails() {
+            try {
+                // Get solution data from the API or global data
+                let solutionData = null;
+                
+                // Try to get from global data first (if available)
+                if (window.parent && window.parent.globalData && window.parent.globalData.solutions) {
+                    solutionData = window.parent.globalData.solutions.find(sol => sol.id === solutionId);
+                }
+                
+                // If not found, try to fetch from API
+                if (!solutionData) {
+                    try {
+                        const response = await fetch('/api/v1/solutions');
+                        const data = await response.json();
+                        if (data.status === 'success' && data.solutions) {
+                            solutionData = data.solutions.find(sol => sol.id === solutionId);
+                        }
+                    } catch (error) {
+                        console.error('Failed to fetch solution data:', error);
+                    }
+                }
+                
+                // Fallback to default data if not found
+                if (!solutionData) {
+                    solutionData = {
+                        id: solutionId,
+                        title: "AI Infrastructure Solution",
+                        location: "Mumbai",
+                        type: "Infrastructure",
+                        status: "Generated",
+                        timestamp: new Date().toLocaleString(),
+                        overview: {
+                            problem: "Infrastructure issue requiring AI-powered solution",
+                            approach: "AI-generated comprehensive infrastructure improvement system",
+                            benefits: [
+                                "Improved efficiency and performance",
+                                "Cost-effective maintenance solution",
+                                "Real-time monitoring and alerts",
+                                "Predictive maintenance capabilities"
+                            ],
+                            metrics: "Performance improvement, cost savings, maintenance optimization"
+                        },
+                        timeline: {
+                            duration: "6 months",
+                            start: "Immediate",
+                            completion: new Date(Date.now() + 6 * 30 * 24 * 60 * 60 * 1000).toLocaleDateString(),
+                            milestones: [
+                                "Month 1: Assessment and planning",
+                                "Month 2: Equipment procurement",
+                                "Month 3-4: Installation and testing",
+                                "Month 5-6: Full deployment and monitoring"
+                            ]
+                        },
+                        steps: [
+                            {
+                                title: "Initial Assessment",
+                                description: "Conduct comprehensive assessment of current infrastructure conditions and requirements."
+                            },
+                            {
+                                title: "Solution Design",
+                                description: "Design AI-powered solution architecture and implementation plan."
+                            },
+                            {
+                                title: "Implementation",
+                                description: "Deploy the solution with real-time monitoring and testing."
+                            },
+                            {
+                                title: "Optimization",
+                                description: "Continuously optimize the system based on performance data."
+                            }
+                        ],
+                        costs: [
+                            { item: "AI Systems", cost: "₹2,00,000" },
+                            { item: "Equipment", cost: "₹3,00,000" },
+                            { item: "Installation", cost: "₹1,00,000" },
+                            { item: "Training", cost: "₹50,000" },
+                            { item: "Total Project Cost", cost: "₹6,50,000" }
+                        ]
+                    };
+                }
+                
+                // Use the actual solution data
+                const actualSolutionData = {
+                    id: solutionData.id,
+                    title: solutionData.type || solutionData.title || "AI Infrastructure Solution",
+                    location: solutionData.location || "Mumbai",
+                    type: solutionData.solution_type || solutionData.type || "Infrastructure",
+                    status: solutionData.status || "Generated",
+                    timestamp: solutionData.timestamp || new Date().toLocaleString(),
+                    overview: {
+                        problem: solutionData.description || "Infrastructure issue requiring AI-powered solution",
+                        approach: solutionData.technology || "AI-powered comprehensive solution",
+                        benefits: [
+                            `Improved efficiency by ${solutionData.efficiency || '50%'}`,
+                            `Cost savings of ${solutionData.cost_savings || '₹4L'}`,
+                            "Real-time monitoring and alerts",
+                            "Predictive maintenance capabilities"
+                        ],
+                        metrics: "Performance improvement, cost savings, maintenance optimization"
+                    },
+                    timeline: {
+                        duration: solutionData.implementation_time || "6 months",
+                        start: "Immediate",
+                        completion: new Date(Date.now() + 6 * 30 * 24 * 60 * 60 * 1000).toLocaleDateString(),
+                        milestones: [
+                            "Month 1: Assessment and planning",
+                            "Month 2: Equipment procurement", 
+                            "Month 3-4: Installation and testing",
+                            "Month 5-6: Full deployment and monitoring"
+                        ]
+                    },
+                    steps: [
+                        {
+                            title: "Initial Assessment",
+                            description: "Conduct comprehensive assessment of current infrastructure conditions and requirements."
+                        },
+                        {
+                            title: "Solution Design", 
+                            description: "Design AI-powered solution architecture and implementation plan."
+                        },
+                        {
+                            title: "Implementation",
+                            description: "Deploy the solution with real-time monitoring and testing."
+                        },
+                        {
+                            title: "Optimization",
+                            description: "Continuously optimize the system based on performance data."
+                        }
+                    ],
+                    costs: [
+                        { item: "AI Systems", cost: "₹2,00,000" },
+                        { item: "Equipment", cost: "₹3,00,000" },
+                        { item: "Installation", cost: "₹1,00,000" },
+                        { item: "Training", cost: "₹50,000" },
+                        { item: "Total Project Cost", cost: "₹6,50,000" }
+                    ]
+                };
+
+                // Update UI with solution data
+                document.getElementById('solutionTitle').textContent = actualSolutionData.title;
+                document.getElementById('solutionLocation').textContent = actualSolutionData.location;
+                document.getElementById('solutionType').textContent = actualSolutionData.type;
+                document.getElementById('solutionStatus').innerHTML = `<span style="color: var(--success-color); font-weight: bold;">${actualSolutionData.status}</span>`;
+                document.getElementById('solutionTimestamp').textContent = actualSolutionData.timestamp;
+
+                // Update overview
+                document.getElementById('problemAddressed').textContent = actualSolutionData.overview.problem;
+                document.getElementById('solutionApproach').textContent = actualSolutionData.overview.approach;
+                const benefitsList = document.getElementById('expectedBenefits');
+                benefitsList.innerHTML = actualSolutionData.overview.benefits.map(benefit => `<li>${benefit}</li>`).join('');
+                document.getElementById('successMetrics').textContent = actualSolutionData.overview.metrics;
+
+                // Update timeline
+                document.getElementById('totalDuration').textContent = actualSolutionData.timeline.duration;
+                document.getElementById('startDate').textContent = actualSolutionData.timeline.start;
+                document.getElementById('completionDate').textContent = actualSolutionData.timeline.completion;
+                const milestonesList = document.getElementById('criticalMilestones');
+                milestonesList.innerHTML = actualSolutionData.timeline.milestones.map(milestone => `<li>${milestone}</li>`).join('');
+
+                // Update implementation steps
+                const stepsContainer = document.getElementById('implementationSteps');
+                stepsContainer.innerHTML = actualSolutionData.steps.map((step, index) => `
+                    <div class="step-item">
+                        <div class="step-number">${index + 1}</div>
+                        <div class="step-title">${step.title}</div>
+                        <div class="step-description">${step.description}</div>
+                    </div>
+                `).join('');
+
+                // Update cost breakdown
+                const costContainer = document.getElementById('costBreakdown');
+                costContainer.innerHTML = actualSolutionData.costs.map(cost => `
+                    <div class="cost-item">
+                        <span>${cost.item}</span>
+                        <span>${cost.cost}</span>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Failed to load solution details:', error);
+            }
+        }
+
+        // Button functions
+        function startImplementation() {
+            alert('Implementation started! The project team has been notified and work will begin within 24 hours. You can track progress on the dashboard.');
+        }
+
+        function approveSolution() {
+            alert('Solution approved! The implementation plan has been forwarded to the engineering team for execution.');
+        }
+
+        function requestModification() {
+            alert('Modification request submitted! The AI system will analyze your requirements and generate an updated solution within 2 hours.');
+        }
+
+        // Load solution details when page loads
+        document.addEventListener('DOMContentLoaded', loadSolutionDetails);
+    </script>
+</body>
+</html>

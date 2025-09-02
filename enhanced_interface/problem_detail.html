@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Analysis - Mumbai AI Infrastructure</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-bg: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --border-color: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .back-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .back-btn:hover {
+            background: var(--secondary-color);
+        }
+
+        .problem-header {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .problem-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--danger-color);
+        }
+
+        .problem-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .meta-item {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .meta-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .meta-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .analysis-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .icon-sentiment { background: var(--primary-color); }
+        .icon-impact { background: var(--warning-color); }
+        .icon-solution { background: var(--success-color); }
+        .icon-timeline { background: var(--danger-color); }
+
+        .analysis-content {
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .severity-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .severity-high { background: rgba(239, 68, 68, 0.2); color: var(--danger-color); }
+        .severity-medium { background: rgba(245, 158, 11, 0.2); color: var(--warning-color); }
+        .severity-low { background: rgba(16, 185, 129, 0.2); color: var(--success-color); }
+
+        .recommendations {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .recommendation-item {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+        }
+
+        .recommendation-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .recommendation-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--success-color);
+        }
+
+        .recommendation-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .problem-meta {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+                Back to Dashboard
+            </a>
+            <h1>Problem Analysis</h1>
+        </div>
+
+        <div class="problem-header">
+            <div class="problem-title" id="problemTitle">Loading Problem Details...</div>
+            <div class="problem-meta">
+                <div class="meta-item">
+                    <div class="meta-label">Location</div>
+                    <div class="meta-value" id="problemLocation">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Severity</div>
+                    <div class="meta-value" id="problemSeverity">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Detected At</div>
+                    <div class="meta-value" id="problemTimestamp">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Category</div>
+                    <div class="meta-value" id="problemCategory">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="analysis-grid">
+            <div class="analysis-card">
+                <div class="card-title">
+                    <div class="card-icon icon-sentiment">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                    Sentiment Analysis
+                </div>
+                <div class="analysis-content" id="sentimentAnalysis">
+                    <p><strong>Public Sentiment:</strong> <span id="sentimentScore">Analyzing...</span></p>
+                    <p><strong>Complaint Volume:</strong> <span id="complaintVolume">-</span></p>
+                    <p><strong>Key Concerns:</strong></p>
+                    <ul id="keyConcerns">
+                        <li>Loading sentiment data...</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="card-title">
+                    <div class="card-icon icon-impact">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    Impact Assessment
+                </div>
+                <div class="analysis-content" id="impactAssessment">
+                    <p><strong>Affected Population:</strong> <span id="affectedPopulation">-</span></p>
+                    <p><strong>Economic Impact:</strong> <span id="economicImpact">-</span></p>
+                    <p><strong>Infrastructure Risk:</strong> <span id="infrastructureRisk">-</span></p>
+                    <p><strong>Urgency Level:</strong> <span id="urgencyLevel">-</span></p>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="card-title">
+                    <div class="card-icon icon-solution">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    AI-Generated Solutions
+                </div>
+                <div class="analysis-content" id="aiSolutions">
+                    <p><strong>Recommended Solutions:</strong></p>
+                    <ul id="recommendedSolutions">
+                        <li>Generating AI solutions...</li>
+                    </ul>
+                    <p><strong>Implementation Priority:</strong> <span id="implementationPriority">-</span></p>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="card-title">
+                    <div class="card-icon icon-timeline">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    Timeline & Resources
+                </div>
+                <div class="analysis-content" id="timelineResources">
+                    <p><strong>Estimated Resolution Time:</strong> <span id="resolutionTime">-</span></p>
+                    <p><strong>Required Resources:</strong> <span id="requiredResources">-</span></p>
+                    <p><strong>Cost Estimate:</strong> <span id="costEstimate">-</span></p>
+                    <p><strong>Dependencies:</strong> <span id="dependencies">-</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="recommendations">
+            <div class="card-title">
+                <div class="card-icon icon-solution">
+                    <i class="fas fa-tasks"></i>
+                </div>
+                AI Recommendations
+            </div>
+            <div id="recommendationsList">
+                <div class="recommendation-item">
+                    <div class="recommendation-title">Immediate Actions Required</div>
+                    <div class="recommendation-description">Loading AI recommendations...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="generateSolution()">
+                <i class="fas fa-magic"></i>
+                Generate AI Solution
+            </button>
+            <button class="btn btn-success" onclick="createWorkOrder()">
+                <i class="fas fa-clipboard-list"></i>
+                Create Work Order
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Get problem ID from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const problemId = urlParams.get('id') || 'PROB_001';
+
+        // Load problem details
+        async function loadProblemDetails() {
+            try {
+                // Simulate detailed problem analysis
+                const problemData = {
+                    id: problemId,
+                    title: "Critical Road Infrastructure Damage",
+                    location: "Bandra Kurla Complex",
+                    severity: "HIGH",
+                    category: "Road Infrastructure",
+                    timestamp: new Date().toLocaleString(),
+                    sentiment: {
+                        score: "Negative (-0.7)",
+                        volume: "47 complaints in last 24h",
+                        concerns: [
+                            "Traffic congestion due to road damage",
+                            "Safety concerns for commuters",
+                            "Business impact on local shops"
+                        ]
+                    },
+                    impact: {
+                        population: "15,000+ daily commuters",
+                        economic: "₹2.5M daily economic loss",
+                        risk: "High - Risk of accidents",
+                        urgency: "Critical - Immediate attention required"
+                    },
+                    solutions: [
+                        "Emergency road patching",
+                        "Traffic diversion plan",
+                        "Long-term road reconstruction"
+                    ],
+                    timeline: {
+                        resolution: "2-4 weeks",
+                        resources: "Road construction crew, materials",
+                        cost: "₹15-25 lakhs",
+                        dependencies: "Traffic police coordination, BMC approval"
+                    },
+                    recommendations: [
+                        {
+                            title: "Immediate Traffic Management",
+                            description: "Implement temporary traffic diversions and deploy traffic police to manage congestion during peak hours."
+                        },
+                        {
+                            title: "Emergency Repairs",
+                            description: "Begin emergency patching work within 24 hours to prevent further deterioration and safety hazards."
+                        },
+                        {
+                            title: "Public Communication",
+                            description: "Issue public advisories about alternative routes and expected delays through social media and local news."
+                        },
+                        {
+                            title: "Long-term Planning",
+                            description: "Schedule comprehensive road reconstruction during off-peak hours to minimize disruption."
+                        }
+                    ]
+                };
+
+                // Update UI with problem data
+                document.getElementById('problemTitle').textContent = problemData.title;
+                document.getElementById('problemLocation').textContent = problemData.location;
+                document.getElementById('problemSeverity').innerHTML = `<span class="severity-badge severity-${problemData.severity.toLowerCase()}">${problemData.severity}</span>`;
+                document.getElementById('problemTimestamp').textContent = problemData.timestamp;
+                document.getElementById('problemCategory').textContent = problemData.category;
+
+                // Update sentiment analysis
+                document.getElementById('sentimentScore').textContent = problemData.sentiment.score;
+                document.getElementById('complaintVolume').textContent = problemData.sentiment.volume;
+                const concernsList = document.getElementById('keyConcerns');
+                concernsList.innerHTML = problemData.sentiment.concerns.map(concern => `<li>${concern}</li>`).join('');
+
+                // Update impact assessment
+                document.getElementById('affectedPopulation').textContent = problemData.impact.population;
+                document.getElementById('economicImpact').textContent = problemData.impact.economic;
+                document.getElementById('infrastructureRisk').textContent = problemData.impact.risk;
+                document.getElementById('urgencyLevel').textContent = problemData.impact.urgency;
+
+                // Update AI solutions
+                const solutionsList = document.getElementById('recommendedSolutions');
+                solutionsList.innerHTML = problemData.solutions.map(solution => `<li>${solution}</li>`).join('');
+                document.getElementById('implementationPriority').textContent = "High Priority";
+
+                // Update timeline and resources
+                document.getElementById('resolutionTime').textContent = problemData.timeline.resolution;
+                document.getElementById('requiredResources').textContent = problemData.timeline.resources;
+                document.getElementById('costEstimate').textContent = problemData.timeline.cost;
+                document.getElementById('dependencies').textContent = problemData.timeline.dependencies;
+
+                // Update recommendations
+                const recommendationsList = document.getElementById('recommendationsList');
+                recommendationsList.innerHTML = problemData.recommendations.map(rec => `
+                    <div class="recommendation-item">
+                        <div class="recommendation-title">${rec.title}</div>
+                        <div class="recommendation-description">${rec.description}</div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Failed to load problem details:', error);
+            }
+        }
+
+        // Button functions
+        function generateSolution() {
+            alert('AI Solution Generation initiated! A detailed implementation plan will be created and sent to your dashboard.');
+        }
+
+        function createWorkOrder() {
+            alert('Work order created successfully! The maintenance team has been notified and will begin work within 24 hours.');
+        }
+
+        // Load problem details when page loads
+        document.addEventListener('DOMContentLoaded', loadProblemDetails);
+    </script>
+</body>
+</html>
