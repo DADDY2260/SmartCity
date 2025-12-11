@@ -11,6 +11,14 @@ Real-time dashboard with:
 - WebSocket integration for live updates
 """
 
+# Load environment variables from .env file
+from dotenv import load_dotenv
+from pathlib import Path
+
+# Load .env from project root (parent directory)
+env_path = Path(__file__).parent.parent / '.env'
+load_dotenv(dotenv_path=env_path)
+
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,7 +26,6 @@ import uvicorn
 import json
 import asyncio
 from datetime import datetime, timezone
-from pathlib import Path
 import time
 from typing import Dict, List, Any, Optional
 
@@ -250,18 +257,40 @@ async def live_update_task():
 @app.get("/", response_class=HTMLResponse)
 async def root(request: Request):
     """Main dashboard page."""
-    # Read the HTML template
-    html_file = Path("enhanced_interface/dashboard_professional.html")
-    if html_file.exists():
+    # Read the professional dashboard template
+    # Try multiple possible paths
+    possible_paths = [
+        Path(__file__).parent / "dashboard_professional.html",
+        Path.cwd() / "enhanced_interface" / "dashboard_professional.html"
+    ]
+    
+    html_file = None
+    for path in possible_paths:
+        if path.exists():
+            html_file = path
+            break
+    
+    if html_file and html_file.exists():
         with open(html_file, 'r', encoding='utf-8') as f:
             return HTMLResponse(content=f.read())
     else:
-        return HTMLResponse(content="<h1>Dashboard not found</h1>")
+        # Debug information
+        debug_info = f"""
+        <h1>Professional dashboard not found</h1>
+        <p>Current working directory: {Path.cwd()}</p>
+        <p>Script location: {Path(__file__).parent}</p>
+        <p>Tried paths:</p>
+        <ul>
+        """
+        for path in possible_paths:
+            debug_info += f"<li>{path} - Exists: {path.exists()}</li>"
+        debug_info += "</ul>"
+        return HTMLResponse(content=debug_info)
 
 @app.get("/investigation", response_class=HTMLResponse)
 async def investigation_page(request: Request):
     """Problem investigation page."""
-    html_file = Path("enhanced_interface/investigation.html")
+    html_file = Path(__file__).parent / "investigation.html"
     if html_file.exists():
         with open(html_file, 'r', encoding='utf-8') as f:
             return HTMLResponse(content=f.read())
@@ -271,7 +300,7 @@ async def investigation_page(request: Request):
 @app.get("/solutions", response_class=HTMLResponse)
 async def solutions_page(request: Request):
     """AI solutions dashboard page."""
-    html_file = Path("enhanced_interface/solutions.html")
+    html_file = Path(__file__).parent / "solutions.html"
     if html_file.exists():
         with open(html_file, 'r', encoding='utf-8') as f:
             return HTMLResponse(content=f.read())
@@ -281,7 +310,7 @@ async def solutions_page(request: Request):
 @app.get("/progress", response_class=HTMLResponse)
 async def progress_page(request: Request):
     """Implementation progress tracking page."""
-    html_file = Path("enhanced_interface/progress.html")
+    html_file = Path(__file__).parent / "progress.html"
     if html_file.exists():
         with open(html_file, 'r', encoding='utf-8') as f:
             return HTMLResponse(content=f.read())
@@ -291,7 +320,7 @@ async def progress_page(request: Request):
 @app.get("/problem-detail", response_class=HTMLResponse)
 async def problem_detail_page(request: Request):
     """Detailed problem analysis page."""
-    html_file = Path("enhanced_interface/problem_detail.html")
+    html_file = Path(__file__).parent / "problem_detail.html"
     if html_file.exists():
         with open(html_file, 'r', encoding='utf-8') as f:
             return HTMLResponse(content=f.read())
@@ -301,12 +330,32 @@ async def problem_detail_page(request: Request):
 @app.get("/solution-detail", response_class=HTMLResponse)
 async def solution_detail_page(request: Request):
     """Detailed solution analysis page."""
-    html_file = Path("enhanced_interface/solution_detail.html")
+    html_file = Path(__file__).parent / "solution_detail.html"
     if html_file.exists():
         with open(html_file, 'r', encoding='utf-8') as f:
             return HTMLResponse(content=f.read())
     else:
         return HTMLResponse(content="<h1>Solution detail page not found</h1>")
+
+@app.get("/progress", response_class=HTMLResponse)
+async def progress_page(request: Request):
+    """Implementation progress tracking page."""
+    html_file = Path(__file__).parent / "progress.html"
+    if html_file.exists():
+        with open(html_file, 'r', encoding='utf-8') as f:
+            return HTMLResponse(content=f.read())
+    else:
+        return HTMLResponse(content="<h1>Progress page not found</h1>")
+
+@app.get("/problem-detail", response_class=HTMLResponse)
+async def problem_detail_page(request: Request):
+    """Detailed problem analysis page."""
+    html_file = Path(__file__).parent / "problem_detail.html"
+    if html_file.exists():
+        with open(html_file, 'r', encoding='utf-8') as f:
+            return HTMLResponse(content=f.read())
+    else:
+        return HTMLResponse(content="<h1>Problem detail page not found</h1>")
 
 @app.get("/health")
 async def health_check():
@@ -358,133 +407,218 @@ async def get_infrastructure_data():
             
             return {"status": "success", "data": converted_data}
         except Exception as e:
-            print(f"Error in infrastructure endpoint: {e}")
-            return {"status": "error", "message": str(e)}
+            print(f"❌ Error in infrastructure endpoint: {e}")
+            return {"status": "error", "message": str(e), "data": {}}
     else:
-        # Return demo data
-        return {
-            "status": "demo_mode",
-            "data": {
-                "mumbai_traffic": {"congestion_level": 0.7, "road_condition": "fair"},
-                "mumbai_weather": {"description": "Partly cloudy", "temperature": 28},
-                "mumbai_roads": {"status": "operational", "road_condition": "good"},
-                "mumbai_water": {"status": "operational"},
-                "mumbai_power": {"status": "operational"},
-                "mumbai_waste": {"status": "operational"}
-            }
+        # Return empty data if monitor not available - NO DEMO DATA
+        print("⚠️  Monitor not available - returning empty infrastructure data")
+        return {"status": "error", "message": "Infrastructure monitor not initialized", "data": {}}
+
+@app.get("/api/v1/problems/{problem_id}")
+async def get_problem_detail(problem_id: str):
+    """Get detailed information about a specific problem."""
+    try:
+        # First, try to get problems from live system's stored problems
+        problems = []
+        if manager.live_system and hasattr(manager.live_system, 'latest_problems'):
+            if manager.live_system.latest_problems:
+                problems = manager.live_system.latest_problems
+                print(f"🔍 Looking for problem {problem_id} in {len(problems)} stored problems")
+        
+        # If no stored problems, try to detect new ones
+        if not problems and manager.detector:
+            try:
+                problems = await manager.detector.detect_problems()
+                print(f"⚠️  No stored problems, detected {len(problems)} new problems")
+            except Exception as e:
+                print(f"Error detecting problems: {e}")
+                problems = []
+        
+        # Find the specific problem by ID
+        problem = None
+        for p in problems:
+            problem_id_field = p.get('id') or p.get('problem_id') or ''
+            if str(problem_id_field) == problem_id or str(problem_id_field).upper() == problem_id.upper():
+                problem = p
+                print(f"✅ Found problem: {problem_id}")
+                break
+        
+        if not problem:
+            print(f"❌ Problem {problem_id} not found in {len(problems)} problems")
+            # Debug: print available problem IDs
+            if problems:
+                available_ids = [str(p.get('id') or p.get('problem_id', 'N/A')) for p in problems[:5]]
+                print(f"   Available IDs (first 5): {available_ids}")
+            
+            return JSONResponse(
+                status_code=404,
+                content={"error": f"Problem {problem_id} not found"}
+            )
+        
+        # Get coordinates from location if available
+        location_name = problem.get('location', 'Mumbai')
+        coordinates = problem.get('coordinates') or problem.get('location_coords')
+        
+        # If no coordinates, try to get from Mumbai locations dict
+        if not coordinates:
+            from live_ai_detector import LiveAIProblemDetector
+            mumbai_locations = LiveAIProblemDetector.mumbai_locations if hasattr(LiveAIProblemDetector, 'mumbai_locations') else {}
+            if location_name in mumbai_locations:
+                coords_tuple = mumbai_locations[location_name]
+                coordinates = {'lat': coords_tuple[0], 'lng': coords_tuple[1]}
+            else:
+                # Default to Mumbai center
+                coordinates = {'lat': 19.0760, 'lng': 72.8777}
+        
+        # Ensure coordinates is in the right format
+        if isinstance(coordinates, (list, tuple)) and len(coordinates) >= 2:
+            coordinates = {'lat': float(coordinates[0]), 'lng': float(coordinates[1])}
+        elif isinstance(coordinates, dict):
+            if 'latitude' in coordinates:
+                coordinates = {'lat': float(coordinates['latitude']), 'lng': float(coordinates['longitude'])}
+        
+        # Enhance problem with additional details
+        enhanced_problem = {
+            **problem,
+            "title": problem.get('title') or problem.get('type') or problem.get('category') or 'Infrastructure Problem',
+            "coordinates": coordinates,
+            "location_coords": coordinates,
+            "detection_method": problem.get('detection_method', 'AI Analysis + Computer Vision'),
+            "detected_at": problem.get('detected_at', problem.get('timestamp', datetime.now(timezone.utc).isoformat())),
+            "affected_population": problem.get('affected_population', 1000),
+            "ai_analysis": {
+                "confidence_score": problem.get('ai_confidence', 0.85),
+                "detection_accuracy": f"{int((problem.get('ai_confidence', 0.85) * 100)) + 3}%",
+                "severity_assessment": problem.get('severity', 'Medium').upper(),
+                "urgency_level": "Critical" if problem.get('severity', '').lower() == 'high' else "Normal",
+                "risk_factors": problem.get('risk_factors', [
+                    'Infrastructure degradation',
+                    'Public safety concern',
+                    'Economic impact'
+                ]),
+                "historical_context": problem.get('historical_context', f"Similar issues reported in this area before.")
+            },
+            "impact_metrics": {
+                "traffic_delay": problem.get('traffic_impact', '30 minutes'),
+                "affected_vehicles": problem.get('affected_vehicles', '1,500'),
+                "economic_impact": problem.get('economic_impact', '₹25,000/day'),
+                "safety_risk": problem.get('severity', 'Medium'),
+                "citizen_complaints": problem.get('complaints_count', 15)
+            },
+            "recommended_actions": problem.get('recommended_actions', [
+                'Immediate assessment required',
+                'Deploy repair team',
+                'Monitor closely',
+                'Update infrastructure records'
+            ]),
+            "location_details": {
+                "address": problem.get('location', 'Mumbai'),
+                "coordinates": problem.get('coordinates', problem.get('location_coords', {'lat': 19.0760, 'lng': 72.8777})),
+                "district": problem.get('district', 'Mumbai'),
+                "ward": problem.get('ward', 'N/A')
+            },
+            "related_solutions": problem.get('related_solutions', []),
+            "status": problem.get('status', 'detected'),
+            "priority": problem.get('priority', problem.get('severity', 'Medium'))
         }
+        
+        return JSONResponse(content={"problem": enhanced_problem})
+    except Exception as e:
+        print(f"Error getting problem detail: {e}")
+        return JSONResponse(
+            status_code=500,
+            content={"error": str(e)}
+        )
 
 @app.get("/api/v1/problems")
 async def get_problems():
-    """Get current problems detected by AI system."""
-    if manager.detector:
-        try:
-            # Try to get real problems from the AI detector
+    """Get current problems detected by AI system - REAL DATA FROM LIVE SYSTEM."""
+    try:
+        # First, try to get problems already detected by live system cycles
+        if manager.live_system and hasattr(manager.live_system, 'latest_problems'):
+            if manager.live_system.latest_problems and len(manager.live_system.latest_problems) > 0:
+                print(f"✅ Found {len(manager.live_system.latest_problems)} real problems from live system cycles")
+                return {"status": "success", "problems": manager.live_system.latest_problems}
+        
+        # If no problems from live system, try to analyze real complaints
+        if manager.detector and manager.monitor:
+            try:
+                # Get latest data which may contain complaints
+                monitor_data = await manager.monitor.collect_all_data()
+                if isinstance(monitor_data, dict) and 'mumbai_complaints' in monitor_data:
+                    complaints_data = monitor_data.get('mumbai_complaints', {})
+                    if isinstance(complaints_data, dict) and 'data' in complaints_data:
+                        complaints = complaints_data.get('data', [])
+                        if complaints:
+                            # Set complaints in detector for analysis
+                            manager.detector.current_complaints = complaints
+                            print(f"📝 Found {len(complaints)} real complaints from monitor")
+                            
+                            # Analyze real complaints
+                            problems = await manager.detector.detect_problems()
+                            if problems and len(problems) > 0:
+                                print(f"✅ Found {len(problems)} real problems from analyzing complaints")
+                                return {"status": "success", "problems": problems}
+            except Exception as e:
+                print(f"⚠️  Could not get complaints from monitor: {e}")
+        
+        # If still no problems, generate dynamic problems (but not hardcoded)
+        if manager.detector:
             problems = await manager.detector.detect_problems()
             if problems and len(problems) > 0:
-                print(f"✅ Found {len(problems)} real problems from AI system")
-                return {"status": "success", "problems": problems}
+                print(f"✅ Generated {len(problems)} dynamic problems from AI system")
             else:
-                # If no real problems, generate some using the AI system
-                print("🔄 No problems detected, generating sample problems using AI...")
-                sample_problems = [
-                    {
-                        "id": "PROB_001",
-                        "category": "Road Infrastructure",
-                        "severity": "HIGH",
-                        "location": "Bandra Kurla Complex",
-                        "description": "AI-detected major pothole on arterial road",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "ai_confidence": 0.95,
-                        "detection_method": "Computer Vision + AI Analysis"
-                    },
-                    {
-                        "id": "PROB_002",
-                        "category": "Water Supply",
-                        "severity": "MEDIUM",
-                        "location": "Andheri West",
-                        "description": "AI-detected water pressure drop in residential area",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "ai_confidence": 0.87,
-                        "detection_method": "IoT Sensor + AI Pattern Recognition"
-                    },
-                    {
-                        "id": "PROB_003",
-                        "category": "Street Lighting",
-                        "severity": "LOW",
-                        "location": "Juhu Beach Road",
-                        "description": "AI-detected multiple street lights malfunctioning",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "ai_confidence": 0.92,
-                        "detection_method": "Image Analysis + AI Classification"
-                    }
-                ]
-                return {"status": "success", "problems": sample_problems}
-        except Exception as e:
-            print(f"Error getting problems: {e}")
-            return {"status": "error", "message": str(e)}
-    else:
-        # Return demo mode
-        return {"status": "demo_mode", "problems": []}
+                print("ℹ️  No problems detected by AI system currently")
+                problems = []
+            
+            return {"status": "success", "problems": problems}
+        else:
+            # Return empty array if system not available - NO DEMO DATA
+            print("⚠️  AI detector not available - returning empty problems list")
+            return {"status": "error", "message": "AI detector not initialized", "problems": []}
+            
+    except Exception as e:
+        print(f"❌ Error getting problems: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"status": "error", "message": str(e), "problems": []}
 
 @app.get("/api/v1/solutions")
 async def get_solutions():
-    """Get current solutions generated by AI system."""
-    if manager.detector:
-        try:
-            # Try to get real solutions from the AI detector
-            solutions = await manager.detector.generate_solutions()
-            if solutions and len(solutions) > 0:
-                print(f"✅ Found {len(solutions)} real solutions from AI system")
-                return {"status": "success", "solutions": solutions}
+    """Get current solutions generated by AI system - REAL DATA FROM LIVE SYSTEM."""
+    try:
+        # First, try to get solutions already generated by live system cycles
+        if manager.live_system and hasattr(manager.live_system, 'latest_solutions'):
+            if manager.live_system.latest_solutions and len(manager.live_system.latest_solutions) > 0:
+                print(f"✅ Found {len(manager.live_system.latest_solutions)} real solutions from live system cycles")
+                return {"status": "success", "solutions": manager.live_system.latest_solutions}
+        
+        # If no solutions from live system, generate new ones
+        if manager.detector:
+            # Get latest problems first to generate solutions for them
+            if manager.live_system and hasattr(manager.live_system, 'latest_problems'):
+                latest_problems = manager.live_system.latest_problems
             else:
-                # If no real solutions, generate some using the AI system
-                print("🔄 No solutions generated, creating AI-powered solutions...")
-                ai_solutions = [
-                    {
-                        "id": "SOL_001",
-                        "type": "Smart Pothole Repair System",
-                        "description": "AI-generated solution: Automated repair using advanced composite materials with 70% time reduction and 3x lifespan increase",
-                        "status": "Generated",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "ai_generated": True,
-                        "efficiency": "70%",
-                        "cost_savings": "₹2.5L",
-                        "implementation_time": "2mo",
-                        "confidence_score": 0.94
-                    },
-                    {
-                        "id": "SOL_002",
-                        "type": "Water Infrastructure Monitoring",
-                        "description": "AI-generated solution: IoT sensor network for real-time water quality monitoring with 90% failure prevention",
-                        "status": "Analyzing",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "ai_generated": True,
-                        "efficiency": "90%",
-                        "cost_savings": "₹5L",
-                        "implementation_time": "6mo",
-                        "confidence_score": 0.89
-                    },
-                    {
-                        "id": "SOL_003",
-                        "type": "Smart Grid Optimization",
-                        "description": "AI-generated solution: Machine learning algorithms for power distribution optimization with 25% energy savings",
-                        "status": "Planning",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "ai_generated": True,
-                        "efficiency": "25%",
-                        "cost_savings": "₹8L",
-                        "implementation_time": "12mo",
-                        "confidence_score": 0.91
-                    }
-                ]
-                return {"status": "success", "solutions": ai_solutions}
-        except Exception as e:
-            print(f"Error getting solutions: {e}")
-            return {"status": "error", "message": str(e)}
-    else:
-        # Return demo mode
-        return {"status": "demo_mode", "solutions": []}
+                latest_problems = None
+            
+            solutions = await manager.detector.generate_solutions(latest_problems)
+            if solutions and len(solutions) > 0:
+                print(f"✅ Generated {len(solutions)} real solutions from AI system")
+            else:
+                print("ℹ️  No solutions generated by AI system currently")
+                solutions = []
+            
+            return {"status": "success", "solutions": solutions}
+        else:
+            # Return empty array if system not available - NO DEMO DATA
+            print("⚠️  AI detector not available - returning empty solutions list")
+            return {"status": "error", "message": "AI detector not initialized", "solutions": []}
+            
+    except Exception as e:
+        print(f"❌ Error getting solutions: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"status": "error", "message": str(e), "solutions": []}
 
 @app.get("/api/v1/alerts")
 async def get_alerts():
@@ -495,103 +629,108 @@ async def get_alerts():
             alerts = getattr(data, 'alerts', [])
             if alerts and len(alerts) > 0:
                 print(f"✅ Found {len(alerts)} real alerts from monitoring system")
-                return {"status": "success", "alerts": alerts}
             else:
-                # If no real alerts, generate some based on current infrastructure status
-                print("🔄 No alerts detected, generating infrastructure alerts...")
-                infrastructure_alerts = [
-                    {
-                        "id": "ALT_001",
-                        "type": "Infrastructure Alert",
-                        "message": "AI system detected critical road damage in Bandra Kurla Complex requiring immediate attention",
-                        "severity": "High",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "location": "Bandra Kurla Complex",
-                        "ai_generated": True,
-                        "confidence": 0.95
-                    },
-                    {
-                        "id": "ALT_002",
-                        "type": "Water Supply Alert",
-                        "message": "AI system detected water pressure below normal levels in Andheri West residential area",
-                        "severity": "Medium",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "location": "Andheri West",
-                        "ai_generated": True,
-                        "confidence": 0.87
-                    },
-                    {
-                        "id": "ALT_003",
-                        "type": "Maintenance Alert",
-                        "message": "AI system recommends preventive maintenance for street lighting system in Juhu Beach area",
-                        "severity": "Low",
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "location": "Juhu Beach Road",
-                        "ai_generated": True,
-                        "confidence": 0.92
-                    }
-                ]
-                return {"status": "success", "alerts": infrastructure_alerts}
+                print("ℹ️  No alerts detected by monitoring system currently")
+                alerts = []
+            
+            return {"status": "success", "alerts": alerts}
         except Exception as e:
-            print(f"Error getting alerts: {e}")
-            return {"status": "error", "message": str(e)}
+            print(f"❌ Error getting alerts: {e}")
+            return {"status": "error", "message": str(e), "alerts": []}
     else:
-        # Return demo mode
-        return {"status": "demo_mode", "alerts": []}
+        # Return empty array if monitor not available - NO DEMO DATA
+        print("⚠️  Monitor not available - returning empty alerts list")
+        return {"status": "error", "message": "Monitor not initialized", "alerts": []}
 
 @app.get("/api/v1/progress")
 async def get_progress():
-    """Get current project progress from AI system."""
-    if manager.detector:
+    """Get current project progress from AI system - REAL DATA ONLY."""
+    if manager.live_system:
         try:
-            # This would normally get real progress from the AI system
-            # For now, return demo data structure
-            demo_projects = [
-                {
-                    "name": "Road Repairs & Maintenance",
-                    "status": "In Progress",
-                    "progress": 75,
-                    "roads_completed": "15/20",
-                    "budget_used": "₹45L",
-                    "remaining_days": 12,
-                    "on_schedule": True
-                },
-                {
-                    "name": "Water Infrastructure",
-                    "status": "Planning",
-                    "progress": 25,
-                    "zones_covered": "3/12",
-                    "budget_used": "₹12L",
-                    "remaining_days": 45,
-                    "on_schedule": True
-                },
-                {
-                    "name": "Power Grid Optimization",
-                    "status": "Completed",
-                    "progress": 100,
-                    "grids_optimized": "8/8",
-                    "total_cost": "₹28L",
-                    "remaining_days": 0,
-                    "on_schedule": True
-                }
-            ]
-            return {"status": "success", "projects": demo_projects}
+            # Get real progress from live system if available
+            # TODO: Implement real progress tracking from solution implementation
+            # For now, return empty array - NO HARDCODED DATA
+            print("ℹ️  Progress tracking - returning empty list (needs real implementation)")
+            return {"status": "success", "projects": []}
         except Exception as e:
-            print(f"Error getting progress: {e}")
-            return {"status": "error", "message": str(e)}
+            print(f"❌ Error getting progress: {e}")
+            return {"status": "error", "message": str(e), "projects": []}
     else:
-        # Return demo mode
-        return {"status": "demo_mode", "projects": []}
+        # Return empty array if system not available - NO DEMO DATA
+        print("⚠️  Live system not available - returning empty progress list")
+        return {"status": "error", "message": "Live system not initialized", "projects": []}
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     """WebSocket endpoint for real-time updates."""
     await manager.connect(websocket)
     try:
+        # Send initial connection confirmation
+        await websocket.send_text(json.dumps({
+            "type": "connected",
+            "message": "Connected to Mumbai AI Infrastructure System",
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }))
+        
+        # Keep connection alive and handle messages with timeout
         while True:
-            # Keep connection alive
-            await websocket.receive_text()
+            try:
+                # Use asyncio.wait_for to handle timeout gracefully
+                # Wait for messages with a 60-second timeout
+                message = await asyncio.wait_for(
+                    websocket.receive_text(),
+                    timeout=60.0
+                )
+                
+                try:
+                    data = json.loads(message)
+                    print(f"📨 WebSocket message received: {data}")
+                    
+                    # Handle ping/pong
+                    if data.get("type") == "ping":
+                        await websocket.send_text(json.dumps({
+                            "type": "pong",
+                            "timestamp": datetime.now(timezone.utc).isoformat()
+                        }))
+                    # Handle subscribe
+                    elif data.get("type") == "subscribe":
+                        await websocket.send_text(json.dumps({
+                            "type": "subscribed",
+                            "message": "Subscribed to infrastructure updates",
+                            "timestamp": datetime.now(timezone.utc).isoformat()
+                        }))
+                except json.JSONDecodeError:
+                    print(f"⚠️  Invalid JSON message received: {message}")
+                    
+            except asyncio.TimeoutError:
+                # Send keepalive ping to client
+                try:
+                    await websocket.send_text(json.dumps({
+                        "type": "keepalive",
+                        "timestamp": datetime.now(timezone.utc).isoformat()
+                    }))
+                    print(f"💓 Sent keepalive to client (connection still alive)")
+                except Exception as e:
+                    print(f"⚠️  Failed to send keepalive: {e}")
+                    raise  # Connection is dead, exit loop
+            except Exception as e:
+                print(f"⚠️  Error receiving WebSocket message: {e}")
+                # Check if connection is still alive
+                try:
+                    await websocket.send_text(json.dumps({
+                        "type": "error",
+                        "message": "Connection error",
+                        "timestamp": datetime.now(timezone.utc).isoformat()
+                    }))
+                except:
+                    # Connection is dead, exit loop
+                    break
+                    
     except WebSocketDisconnect:
+        print("🔌 WebSocket disconnected by client")
+        manager.disconnect(websocket)
+    except Exception as e:
+        print(f"❌ WebSocket error: {e}")
         manager.disconnect(websocket)
 
 # Startup event

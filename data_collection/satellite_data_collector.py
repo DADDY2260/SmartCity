@@ -116,7 +116,8 @@ class SatelliteDataCollector:
         self.config = config
         self.landsat_api_key = config.get("landsat_api_key", "")
         self.sentinel_api_key = config.get("sentinel_api_key", "")
-        self.google_maps_api_key = config.get("google_maps_api_key", "")
+        self.nasa_api_key = config.get("nasa_api_key", "") or os.getenv("NASA_API_KEY", "")
+        self.google_maps_api_key = config.get("google_maps_api_key", "") or os.getenv("GOOGLE_MAPS_API_KEY", "")
         self.monitoring_regions = config.get("monitoring_regions", [])
         self.satellite_resolution = config.get("satellite_resolution", "30m")
         
@@ -504,6 +505,12 @@ class SatelliteDataCollector:
             self.api_connections["sentinel"] = True
         else:
             logger.warning("Sentinel API key not provided; operating in offline/simulated mode")
+
+        if self.nasa_api_key:
+            self.api_connections["nasa"] = True
+            logger.info("NASA API key configured - Earth observation data available")
+        else:
+            logger.warning("NASA API key not provided; NASA APIs will use demo mode")
 
         # Commercial satellites placeholder
         self.api_connections["commercial"] = bool(self.config.get("commercial_sat_access", False))

@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from datetime import datetime, timedelta
 from pathlib import Path
+import os
 import json
 import pickle
 import hashlib
@@ -108,10 +109,12 @@ class GeoUtils:
             logger.warning(f"Failed to initialize Nominatim geocoder: {e}")
         
         # Add Google Maps (requires API key)
-        google_api_key = self.config_manager.get("GOOGLE_MAPS_API_KEY", "")
+        # Try config manager first, then environment variable
+        google_api_key = self.config_manager.get("GOOGLE_MAPS_API_KEY", "") or os.getenv("GOOGLE_MAPS_API_KEY", "")
         if google_api_key:
             try:
                 self.geocoders['google'] = GoogleV3(api_key=google_api_key)
+                logger.info("✅ Google Maps geocoder initialized successfully")
             except Exception as e:
                 logger.warning(f"Failed to initialize Google geocoder: {e}")
         

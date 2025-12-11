@@ -32,17 +32,22 @@ transformers>=4.35.0
 tensorflow>=2.14.0
 keras>=2.14.0
 scipy>=1.11.0
+joblib>=1.3.0  # Model serialization
+prophet>=1.1.4  # Time-series forecasting (optional)
 
 # Computer Vision
 opencv-contrib-python>=4.8.0
 imageio>=2.31.0
 albumentations>=1.3.0
+ultralytics>=8.0.0  # YOLOv8
 
 # Natural Language Processing
 nltk>=3.8.0
 spacy>=3.7.0
 textblob>=0.17.0
 vaderSentiment>=3.3.0
+langdetect>=1.0.9
+googletrans>=4.0.0rc1
 
 # Web Scraping and Data Collection
 requests>=2.31.0

@@ -14,6 +14,14 @@ Features:
 - Infrastructure health monitoring
 """
 
+# Load environment variables from .env file
+from dotenv import load_dotenv
+from pathlib import Path
+
+# Load .env from project root
+env_path = Path(__file__).parent / '.env'
+load_dotenv(dotenv_path=env_path)
+
 import asyncio
 import aiohttp
 import logging
@@ -27,6 +35,7 @@ import redis
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import numpy as np
+import os
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -96,7 +105,7 @@ class RealTimeInfrastructureMonitor:
         # Mumbai-specific data sources
         self.data_sources = {
             'mumbai_traffic': 'https://api.mumbai.gov.in/traffic/current',
-            'mumbai_weather': 'https://api.openweathermap.org/data/2.5/weather?q=Mumbai,IN&appid=YOUR_API_KEY',
+            'mumbai_weather': 'openweather',
             'mumbai_complaints': 'https://api.mumbai.gov.in/complaints/recent',
             'mumbai_roads': 'https://api.mumbai.gov.in/infrastructure/roads/status',
             'mumbai_water': 'https://api.mumbai.gov.in/infrastructure/water/status',
@@ -274,32 +283,75 @@ class RealTimeInfrastructureMonitor:
             return {'status': 'error', 'error': str(e)}
     
     async def _collect_weather_data(self) -> Dict[str, Any]:
-        """Collect real-time weather data for Mumbai."""
+        """Collect real-time weather data for Mumbai.
+        If OPENWEATHER_API_KEY is set, fetch live data; otherwise use realistic fallback.
+        """
         try:
-            # Simulate real-time weather data
-            # In production, this would connect to OpenWeatherMap or similar APIs
-            
-            # Mumbai weather patterns
+            api_key = os.getenv("OPENWEATHER_API_KEY")
+            if api_key and self.session:
+                self.logger.info("🌤️ Using OpenWeather API for live weather data")
+                # Prefer metric units; Mumbai coordinates approx 19.0760, 72.8777
+                url = (
+                    f"https://api.openweathermap.org/data/2.5/weather?lat=19.0760&lon=72.8777"
+                    f"&appid={api_key}&units=metric"
+                )
+                async with self.session.get(url) as resp:
+                    if resp.status == 200:
+                        self.logger.info("✅ Successfully fetched live weather data from OpenWeather")
+                        raw = await resp.json()
+                        temperature = float(raw.get('main', {}).get('temp', 0.0))
+                        humidity = float(raw.get('main', {}).get('humidity', 0.0))
+                        wind_speed = float(raw.get('wind', {}).get('speed', 0.0)) * 3.6  # m/s to km/h
+                        visibility = float(raw.get('visibility', 0)) / 1000.0  # m to km
+                        weather_condition = (raw.get('weather', [{}])[0].get('main') or 'clear').lower()
+                        # Rainfall from last 1h if available
+                        rainfall = float(raw.get('rain', {}).get('1h', 0.0))
+                        # AQI not in current endpoint; keep placeholder from fallback pattern
+                        air_quality_index = 0
+
+                        weather_data = MumbaiWeatherData(
+                            timestamp=datetime.now(timezone.utc).isoformat(),
+                            temperature=temperature,
+                            humidity=humidity,
+                            rainfall=rainfall,
+                            wind_speed=wind_speed,
+                            visibility=visibility,
+                            air_quality_index=air_quality_index,
+                            weather_condition=weather_condition
+                        )
+
+                        # Monsoon alert logic
+                        current_month = datetime.now().month
+                        is_monsoon = 6 <= current_month <= 9
+
+                        return {
+                            'status': 'success',
+                            'data': asdict(weather_data),
+                            'monsoon_alert': is_monsoon and rainfall > 20,
+                            'air_quality_alert': False
+                        }
+                    else:
+                        self.logger.warning(f"OpenWeather response {resp.status}; using fallback")
+
+            # Fallback realistic simulator if no API key or bad response
             current_month = datetime.now().month
             is_monsoon = 6 <= current_month <= 9
-            
-            # Generate realistic weather data
             if is_monsoon:
                 temperature = np.random.uniform(25, 32)
                 humidity = np.random.uniform(80, 95)
-                rainfall = np.random.uniform(0, 50)  # mm
-                visibility = np.random.uniform(2, 8)  # km
+                rainfall = np.random.uniform(0, 50)
+                visibility = np.random.uniform(2, 8)
                 weather_condition = np.random.choice(['rainy', 'cloudy', 'overcast'])
             else:
                 temperature = np.random.uniform(28, 38)
                 humidity = np.random.uniform(60, 80)
-                rainfall = np.random.uniform(0, 5)  # mm
-                visibility = np.random.uniform(8, 15)  # km
+                rainfall = np.random.uniform(0, 5)
+                visibility = np.random.uniform(8, 15)
                 weather_condition = np.random.choice(['sunny', 'partly_cloudy', 'clear'])
-            
-            wind_speed = np.random.uniform(5, 25)  # km/h
+
+            wind_speed = np.random.uniform(5, 25)
             air_quality_index = int(np.random.uniform(50, 150))
-            
+
             weather_data = MumbaiWeatherData(
                 timestamp=datetime.now(timezone.utc).isoformat(),
                 temperature=temperature,
@@ -310,14 +362,14 @@ class RealTimeInfrastructureMonitor:
                 air_quality_index=air_quality_index,
                 weather_condition=weather_condition
             )
-            
+
             return {
                 'status': 'success',
                 'data': asdict(weather_data),
                 'monsoon_alert': is_monsoon and rainfall > 20,
                 'air_quality_alert': air_quality_index > 100
             }
-            
+
         except Exception as e:
             self.logger.error(f"Weather data collection failed: {e}")
             return {'status': 'error', 'error': str(e)}

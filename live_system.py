@@ -116,6 +116,13 @@ class LiveInfrastructureSystem:
         self.active_alerts = []
         self.infrastructure_health = {}
         
+        # Store latest detected problems and solutions for API access
+        self.latest_problems = []
+        self.latest_solutions = []
+        self.latest_maintenance = []  # Track maintenance records
+        self.latest_problems_timestamp = None
+        self.latest_solutions_timestamp = None
+        
         # WebSocket and MQTT connections
         self.websocket_server = None
         self.mqtt_client = None
@@ -192,9 +199,19 @@ class LiveInfrastructureSystem:
     async def _initialize_mqtt_client(self):
         """Initialize MQTT client for IoT device communication."""
         try:
-            # Initialize MQTT client
-            self.mqtt_client = aiomqtt.Client()
-            await self.mqtt_client.connect("localhost")
+            # Initialize MQTT client. Some versions of asyncio-mqtt require hostname
+            # to be provided in the constructor. We handle both cases robustly.
+            try:
+                self.mqtt_client = aiomqtt.Client("localhost")
+            except TypeError:
+                # Fallback for versions that don't accept hostname in constructor
+                self.mqtt_client = aiomqtt.Client()
+
+            # Try to connect without args first, then with explicit hostname
+            try:
+                await self.mqtt_client.connect()
+            except TypeError:
+                await self.mqtt_client.connect("localhost")
             
             # Subscribe to relevant topics
             await self.mqtt_client.subscribe("mumbai/infrastructure/#")
@@ -262,6 +279,85 @@ class LiveInfrastructureSystem:
                 
                 # Store cycle results
                 self.cycle_history.append(cycle_result)
+                
+                # Store latest problems and solutions for API access
+                if cycle_result.problems_detected:
+                    # Convert DetectedProblem objects to dictionaries
+                    problems_list = []
+                    
+                    def convert_numpy_types(obj):
+                        """Convert numpy types to Python native types for JSON serialization."""
+                        import numpy as np
+                        if isinstance(obj, (np.integer, np.floating)):
+                            return obj.item()
+                        elif isinstance(obj, (np.bool_, np.bool)):
+                            return bool(obj)
+                        elif isinstance(obj, np.ndarray):
+                            return obj.tolist()
+                        elif isinstance(obj, dict):
+                            return {k: convert_numpy_types(v) for k, v in obj.items()}
+                        elif isinstance(obj, (list, tuple)):
+                            return [convert_numpy_types(item) for item in obj]
+                        return obj
+                    
+                    for problem in cycle_result.problems_detected:
+                        if hasattr(problem, '__dict__'):
+                            problem_dict = problem.__dict__.copy()
+                            # Convert numpy types to Python native types
+                            problem_dict = convert_numpy_types(problem_dict)
+                            # Ensure all required fields are present
+                            problem_dict['id'] = problem_dict.get('problem_id', f"PROB_{int(time.time())}_{hash(str(problem_dict)) % 10000}")
+                            problem_dict['title'] = problem_dict.get('description', 'Infrastructure Problem')[:50]
+                            if 'timestamp' not in problem_dict or not problem_dict['timestamp']:
+                                problem_dict['timestamp'] = cycle_result.timestamp
+                            if 'coordinates' not in problem_dict or not problem_dict['coordinates']:
+                                problem_dict['coordinates'] = self.detector.mumbai_locations.get(problem_dict.get('location', 'Mumbai'), (19.0760, 72.8777))
+                            problem_dict['location_coords'] = problem_dict['coordinates']
+                            problem_dict['ai_confidence'] = problem_dict.get('confidence', 0.85)
+                            problem_dict['detection_method'] = 'AI Analysis + Sentiment Analysis'
+                            problems_list.append(problem_dict)
+                        else:
+                            # Already a dictionary, but still convert numpy types
+                            problems_list.append(convert_numpy_types(problem))
+                    
+                    self.latest_problems = problems_list
+                    self.latest_problems_timestamp = cycle_result.timestamp
+                    self.logger.info(f"📝 Stored {len(self.latest_problems)} latest problems for API access")
+                
+                if cycle_result.solutions_generated:
+                    # Convert solution objects to dictionaries
+                    solutions_list = []
+                    
+                    def convert_numpy_types(obj):
+                        """Convert numpy types to Python native types for JSON serialization."""
+                        import numpy as np
+                        if isinstance(obj, (np.integer, np.floating)):
+                            return obj.item()
+                        elif isinstance(obj, (np.bool_, np.bool)):
+                            return bool(obj)
+                        elif isinstance(obj, np.ndarray):
+                            return obj.tolist()
+                        elif isinstance(obj, dict):
+                            return {k: convert_numpy_types(v) for k, v in obj.items()}
+                        elif isinstance(obj, (list, tuple)):
+                            return [convert_numpy_types(item) for item in obj]
+                        return obj
+                    
+                    for solution in cycle_result.solutions_generated:
+                        if hasattr(solution, '__dict__'):
+                            solution_dict = solution.__dict__.copy()
+                            # Convert numpy types to Python native types
+                            solutions_list.append(convert_numpy_types(solution_dict))
+                        else:
+                            # Already a dictionary, but still convert numpy types
+                            solutions_list.append(convert_numpy_types(solution))
+                    
+                    self.latest_solutions = solutions_list
+                    self.latest_solutions_timestamp = cycle_result.timestamp
+                    self.logger.info(f"💡 Stored {len(self.latest_solutions)} latest solutions for API access")
+                    
+                    # Save solutions to file for ML training collection
+                    await self._save_solutions_to_file(solutions_list)
                 
                 # Update performance metrics
                 cycle_duration = time.time() - cycle_start_time
@@ -362,18 +458,47 @@ class LiveInfrastructureSystem:
             problem_severity = getattr(problem, 'severity', 'medium')
             
             # Generate solution based on problem type
+            estimated_cost = self._estimate_solution_cost(problem_category, problem_location)
+            timeline_str = self._estimate_solution_timeline(problem_category, problem_severity)
+            
+            # Parse timeline to days
+            import re
+            timeline_days = 30  # Default
+            if isinstance(timeline_str, str):
+                numbers = re.findall(r'\d+', timeline_str)
+                if numbers:
+                    days = float(numbers[0])
+                    if 'week' in timeline_str.lower():
+                        days = days * 7
+                    elif 'month' in timeline_str.lower() or 'mo' in timeline_str.lower():
+                        days = days * 30
+                    timeline_days = days
+            
+            # Generate solution with all fields needed by collector
             solution = {
                 'solution_id': f"SOL_{int(time.time())}",
+                'id': f"SOL_{int(time.time())}",  # Alias for collector
                 'problem_id': getattr(problem, 'problem_id', 'unknown'),
                 'problem_type': problem_category,
+                'category': problem_category,  # Alias for collector
                 'location': problem_location,
                 'severity': problem_severity,
                 'type': f"{problem_category}_improvement",
+                'solution_type': f"{problem_category}_improvement",  # For collector
                 'complexity': self._assess_solution_complexity(problem_severity),
                 'description': self._generate_solution_description(problem_category, problem_location),
                 'priority': self._calculate_solution_priority(problem_severity),
-                'estimated_cost': self._estimate_solution_cost(problem_category, problem_location),
-                'timeline': self._estimate_solution_timeline(problem_category, problem_severity)
+                'estimated_cost': estimated_cost,
+                'cost': estimated_cost,  # Alias for collector
+                'timeline': timeline_str,
+                'implementation_days': timeline_days,  # Numeric days for collector
+                'duration': timeline_days,  # Alias
+                'timestamp': datetime.now(timezone.utc).isoformat(),
+                'created_at': datetime.now(timezone.utc).isoformat(),  # For collector
+                # Fields for ML training (will be updated based on outcomes)
+                'success_rate': 0.7,  # Default 70% success rate
+                'resolution_time_hours': timeline_days * 24,  # Estimate
+                'recurrence_within_30_days': 0  # Will be tracked over time
             }
             
             return solution
@@ -451,6 +576,83 @@ class LiveInfrastructureSystem:
             return f"High priority: {base_timeline}"
         else:
             return base_timeline
+    
+    async def _save_solutions_to_file(self, solutions: List[Dict[str, Any]]):
+        """Save solutions to file for ML training collection."""
+        try:
+            from pathlib import Path
+            import json
+            
+            # Create solutions directory
+            solutions_dir = Path("data/solutions")
+            solutions_dir.mkdir(parents=True, exist_ok=True)
+            
+            # Save solutions to JSON file
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+            solutions_file = solutions_dir / f"solutions_{timestamp}.json"
+            
+            with open(solutions_file, 'w', encoding='utf-8') as f:
+                json.dump(solutions, f, indent=2, default=str)
+            
+            self.logger.info(f"💾 Saved {len(solutions)} solutions to {solutions_file}")
+        except Exception as e:
+            self.logger.warning(f"Failed to save solutions to file: {e}")
+    
+    async def _track_maintenance(self, solution: Dict[str, Any], status: str = "implemented"):
+        """
+        Track maintenance when a solution is implemented.
+        
+        Args:
+            solution: Solution dictionary that was implemented
+            status: Status of the maintenance (implemented, completed, failed)
+        """
+        try:
+            from pathlib import Path
+            import json
+            
+            # Create maintenance directory
+            maintenance_dir = Path("data/maintenance")
+            maintenance_dir.mkdir(parents=True, exist_ok=True)
+            
+            # Create maintenance record
+            maintenance_record = {
+                'timestamp': datetime.now(timezone.utc).isoformat(),
+                'created_at': datetime.now(timezone.utc).isoformat(),
+                'maintenance_type': solution.get('solution_type', solution.get('type', 'routine')),
+                'type': solution.get('solution_type', solution.get('type', 'routine')),
+                'component': solution.get('problem_type', solution.get('category', 'unknown')),
+                'infrastructure_type': solution.get('problem_type', solution.get('category', 'unknown')),
+                'cost': solution.get('cost', solution.get('estimated_cost', 0)),
+                'estimated_cost': solution.get('cost', solution.get('estimated_cost', 0)),
+                'duration_hours': solution.get('implementation_days', 0) * 24,
+                'duration': solution.get('implementation_days', 0) * 24,
+                'solution_id': solution.get('id', solution.get('solution_id', 'unknown')),
+                'problem_id': solution.get('problem_id', 'unknown'),
+                'location': solution.get('location', 'Mumbai'),
+                'status': status,
+                'days_since_last_maintenance': 0,  # Will be calculated based on history
+                'failure_within_30_days': 0  # Will be updated if failure occurs
+            }
+            
+            # Save maintenance record
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+            maintenance_file = maintenance_dir / f"maintenance_{timestamp}.json"
+            
+            with open(maintenance_file, 'w', encoding='utf-8') as f:
+                json.dump([maintenance_record], f, indent=2, default=str)
+            
+            # Also store in latest_maintenance for API access
+            if not hasattr(self, 'latest_maintenance'):
+                self.latest_maintenance = []
+            self.latest_maintenance.append(maintenance_record)
+            
+            # Keep only last 100 maintenance records in memory
+            if len(self.latest_maintenance) > 100:
+                self.latest_maintenance = self.latest_maintenance[-100:]
+            
+            self.logger.info(f"📋 Tracked maintenance: {maintenance_record['maintenance_type']} for {maintenance_record['component']}")
+        except Exception as e:
+            self.logger.warning(f"Failed to track maintenance: {e}")
     
     async def _generate_system_alerts(self, problems: List[Any], 
                                     solutions: List[Any], 
