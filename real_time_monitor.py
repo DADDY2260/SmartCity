@@ -160,11 +160,22 @@ class RealTimeInfrastructureMonitor:
             
             # Initialize Redis connection (if available)
             try:
-                self.redis_client = redis.Redis(host='localhost', port=6379, db=0)
+                # Support REDIS_URL from environment (for Render, Heroku, etc.)
+                redis_url = os.getenv("REDIS_URL")
+                if redis_url:
+                    self.redis_client = redis.Redis.from_url(redis_url)
+                else:
+                    # Fallback to localhost for local development
+                    redis_host = os.getenv("REDIS_HOST", "localhost")
+                    redis_port = int(os.getenv("REDIS_PORT", 6379))
+                    redis_db = int(os.getenv("REDIS_DB", 0))
+                    self.redis_client = redis.Redis(host=redis_host, port=redis_port, db=redis_db)
+                
                 self.redis_client.ping()
                 self.logger.info("Redis connection established")
             except Exception as e:
                 self.logger.warning(f"Redis connection failed: {e}")
+                self.logger.info("Continuing without Redis (caching disabled)")
                 self.redis_client = None
             
             self.logger.info("RealTimeInfrastructureMonitor initialization completed")
