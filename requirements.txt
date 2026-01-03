@@ -154,7 +154,6 @@ fastapi-limiter>=0.1.5
 
 # Database Migration and Management
 alembic>=1.12.0
-migrate>=0.13.0
 
 # Caching and Performance
 aioredis>=2.0.0
