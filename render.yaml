@@ -34,4 +34,5 @@ services:
     name: smartcity-redis
     plan: starter  # Free tier available
     maxmemoryPolicy: allkeys-lru
+    ipAllowList: []  # Allow connections from other Render services (internal)
 
