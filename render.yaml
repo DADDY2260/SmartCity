@@ -20,19 +20,6 @@ services:
         sync: false
       - key: NASA_API_KEY
         sync: false
-      # Optional: Redis (if you add Redis service)
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: smartcity-redis
-          property: connectionString
     healthCheckPath: /health
-    plan: starter  # Change to 'standard' or 'pro' for production
-
-  # Optional: Redis Service (for caching and real-time features)
-  - type: redis
-    name: smartcity-redis
-    plan: starter  # Free tier available
-    maxmemoryPolicy: allkeys-lru
-    ipAllowList: []  # Allow connections from other Render services (internal)
+    plan: free  # Free tier - spins down after 15 min inactivity
 
