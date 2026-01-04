@@ -59,8 +59,16 @@ app = FastAPI(
 static_dir = Path("static")
 static_dir.mkdir(exist_ok=True)
 
-# Mount static files
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# Mount static files (only if directory exists)
+try:
+    if static_dir.exists():
+        app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+        print("✅ Static files mounted")
+    else:
+        print("⚠️  Static directory not found, skipping static file mount")
+except Exception as e:
+    print(f"⚠️  Could not mount static files: {e}")
+    print("Server will continue without static files")
 
 # WebSocket connection manager
 class ConnectionManager:
