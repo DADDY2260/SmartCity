@@ -11,23 +11,43 @@ Real-time dashboard with:
 - WebSocket integration for live updates
 """
 
+import sys
+import os
+
+# Flush stdout immediately to ensure logs are visible
+sys.stdout.flush()
+print("🔵 Starting main.py import...", flush=True)
+sys.stdout.flush()
+
 # Load environment variables from .env file
-from dotenv import load_dotenv
-from pathlib import Path
+try:
+    from dotenv import load_dotenv
+    from pathlib import Path
+    
+    # Load .env from project root (parent directory)
+    env_path = Path(__file__).parent.parent / '.env'
+    load_dotenv(dotenv_path=env_path)
+    print("✅ Environment variables loaded", flush=True)
+except Exception as e:
+    print(f"⚠️  Could not load .env file: {e}", flush=True)
+    # Continue without .env file
 
-# Load .env from project root (parent directory)
-env_path = Path(__file__).parent.parent / '.env'
-load_dotenv(dotenv_path=env_path)
-
-from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
-import uvicorn
-import json
-import asyncio
-from datetime import datetime, timezone
-import time
-from typing import Dict, List, Any, Optional
+try:
+    from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+    from fastapi.responses import HTMLResponse, JSONResponse
+    from fastapi.staticfiles import StaticFiles
+    import uvicorn
+    import json
+    import asyncio
+    from datetime import datetime, timezone
+    import time
+    from typing import Dict, List, Any, Optional
+    print("✅ FastAPI and dependencies imported", flush=True)
+except Exception as e:
+    print(f"❌ Failed to import FastAPI dependencies: {e}", flush=True)
+    import traceback
+    traceback.print_exc()
+    sys.exit(1)
 
 # Import our live system components
 try:
@@ -56,7 +76,8 @@ app = FastAPI(
 )
 
 # Print confirmation that app was created
-print("✅ FastAPI app created successfully")
+print("✅ FastAPI app created successfully", flush=True)
+sys.stdout.flush()
 
 # Create static and templates directories
 static_dir = Path("static")
