@@ -801,8 +801,14 @@ async def startup_event():
     print("🎯 System Status: http://localhost:8000/api/v1/status")
     print("=" * 60)
     
-    # Initialize live system
-    await initialize_live_system()
+    # Initialize live system in background (non-blocking)
+    # Don't await - let server start even if initialization fails or takes time
+    try:
+        asyncio.create_task(initialize_live_system())
+        print("✅ Live system initialization started in background")
+    except Exception as e:
+        print(f"⚠️  Could not start live system initialization: {e}")
+        print("Server will continue without live system features")
 
 if __name__ == "__main__":
     import os
