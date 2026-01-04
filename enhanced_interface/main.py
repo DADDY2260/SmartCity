@@ -55,6 +55,9 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
+# Print confirmation that app was created
+print("✅ FastAPI app created successfully")
+
 # Create static and templates directories
 static_dir = Path("static")
 static_dir.mkdir(exist_ok=True)
@@ -820,6 +823,15 @@ async def startup_event():
 
 if __name__ == "__main__":
     import os
+    import sys
     # Get port from environment variable (Render sets this) or default to 8000
     port = int(os.getenv("PORT", 8000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    print(f"🚀 Starting server on port {port}")
+    print(f"📡 Host: 0.0.0.0")
+    try:
+        uvicorn.run(app, host="0.0.0.0", port=port, log_level="info")
+    except Exception as e:
+        print(f"❌ Failed to start server: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
